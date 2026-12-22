@@ -14,8 +14,7 @@ class CleanupDeletedFilesJob < ApplicationJob
       config_file = generate_config(backup)
       deleted_path = backup.deleted_rclone_base_path("destination")
 
-      delete_old_files(config_file, deleted_path, backup.retention_days)
-      remove_empty_dirs(config_file, deleted_path)
+      purge_expired_folders(config_file, deleted_path, backup.retention_days)
     ensure
       cleanup_config(config_file)
     end
@@ -29,33 +28,30 @@ class CleanupDeletedFilesJob < ApplicationJob
       end
     end
 
-    def delete_old_files(config_file, path, retention_days)
-      command = [
-        "rclone", "delete",
-        path,
-        "--min-age", "#{retention_days}d",
-        "--config", config_file.path
-      ]
-
-      stdout, stderr, status = Open3.capture3(*command)
-
-      unless status.success?
-        Rails.logger.warn "[CleanupDeletedFilesJob] Failed to delete old files from #{path}: #{stderr}"
+    # Deleted files keep the modification time they had in the source, so their own age says
+    # nothing about when they were deleted. The name of the date folder does.
+    def purge_expired_folders(config_file, path, retention_days)
+      date_folders(config_file, path).each do |date|
+        purge(config_file, "#{path}/#{date.iso8601}") if date < retention_days.days.ago.to_date
       end
     end
 
-    def remove_empty_dirs(config_file, path)
-      command = [
-        "rclone", "rmdirs",
-        path,
-        "--leave-root",
-        "--config", config_file.path
-      ]
-
-      stdout, stderr, status = Open3.capture3(*command)
+    def date_folders(config_file, path)
+      stdout, stderr, status = Open3.capture3("rclone", "lsf", path, "--dirs-only", "--config", config_file.path)
 
       unless status.success?
-        Rails.logger.warn "[CleanupDeletedFilesJob] Failed to remove empty dirs from #{path}: #{stderr}"
+        Rails.logger.warn "[CleanupDeletedFilesJob] Failed to list #{path}: #{stderr}"
+        return []
+      end
+
+      stdout.scan(/^\d{4}-\d{2}-\d{2}(?=\/$)/).map(&:to_date)
+    end
+
+    def purge(config_file, path)
+      _stdout, stderr, status = Open3.capture3("rclone", "purge", path, "--config", config_file.path)
+
+      unless status.success?
+        Rails.logger.warn "[CleanupDeletedFilesJob] Failed to purge #{path}: #{stderr}"
       end
     end
 

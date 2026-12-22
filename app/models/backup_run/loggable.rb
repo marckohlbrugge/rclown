@@ -13,6 +13,7 @@ module BackupRun::Loggable
   end
 
   def append_log(text)
+    text = text.to_s.scrub
     return if text.blank?
 
     ensure_log_directory

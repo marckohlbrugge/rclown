@@ -2,119 +2,63 @@ require "test_helper"
 require "minitest/mock"
 
 class CleanupDeletedFilesJobTest < ActiveSupport::TestCase
+  Status = Struct.new(:success?)
+
   setup do
     @backup = backups(:daily_backup)
-    @job = CleanupDeletedFilesJob.new
+    @commands = []
   end
 
-  test "iterates over enabled backups" do
-    mock_status = MockStatus.new(true)
-    call_count = 0
+  test "purges only the date folders older than the retention period" do
+    expired = (@backup.retention_days + 1).days.ago.to_date
+    last_kept = @backup.retention_days.days.ago.to_date
 
-    capture_stub = lambda do |*command|
-      call_count += 1
-      [ "", "", mock_status ]
-    end
+    perform_with_folders "#{expired}/\n#{last_kept}/\n#{Date.current}/\n"
 
-    Open3.stub :capture3, capture_stub do
-      @job.perform
-    end
-
-    # Each backup should have delete + rmdirs = 2 calls per enabled backup
-    enabled_count = Backup.enabled.count
-    assert_equal enabled_count * 2, call_count
+    assert_equal [ "#{deleted_path(@backup)}/#{expired}" ], purged_paths(@backup)
   end
 
-  test "calls rclone delete with correct min-age" do
-    mock_status = MockStatus.new(true)
-    captured_commands = []
+  test "never deletes by the age of the files" do
+    perform_with_folders "#{1.year.ago.to_date}/\n"
 
-    capture_stub = lambda do |*command|
-      captured_commands << command
-      [ "", "", mock_status ]
-    end
-
-    Open3.stub :capture3, capture_stub do
-      @job.perform
-    end
-
-    # Find the delete command for our daily_backup fixture
-    delete_command = captured_commands.find do |cmd|
-      cmd[1] == "delete" && cmd[2].include?(@backup.destination_storage.bucket_name)
-    end
-    assert_not_nil delete_command
-
-    min_age_index = delete_command.index("--min-age")
-    assert_not_nil min_age_index
-    assert_equal "#{@backup.retention_days}d", delete_command[min_age_index + 1]
+    assert_equal %w[ lsf purge ], @commands.map(&:second).uniq.sort
+    assert @commands.none? { |command| command.include?("--min-age") }
   end
 
-  test "calls rclone rmdirs with leave-root flag" do
-    mock_status = MockStatus.new(true)
-    captured_commands = []
+  test "leaves folders that aren't dates alone" do
+    perform_with_folders "photos/\n2020-01-01-old/\nold-2020-01-01/\n"
 
-    capture_stub = lambda do |*command|
-      captured_commands << command
-      [ "", "", mock_status ]
-    end
-
-    Open3.stub :capture3, capture_stub do
-      @job.perform
-    end
-
-    rmdirs_command = captured_commands.find { |cmd| cmd[1] == "rmdirs" }
-    assert_not_nil rmdirs_command
-    assert_includes rmdirs_command, "--leave-root"
+    assert_empty purged_paths(@backup)
   end
 
-  test "targets .deleted path with backup ID" do
-    mock_status = MockStatus.new(true)
-    captured_commands = []
+  test "purges nothing when the folders can't be listed" do
+    perform_with_folders "2020-01-01/\n", success: false
 
-    capture_stub = lambda do |*command|
-      captured_commands << command
-      [ "", "", mock_status ]
-    end
-
-    Open3.stub :capture3, capture_stub do
-      @job.perform
-    end
-
-    # Find the delete command for our daily_backup fixture
-    delete_command = captured_commands.find do |cmd|
-      cmd[1] == "delete" && cmd[2].include?("backups/#{@backup.id}")
-    end
-    deleted_path = delete_command[2]
-
-    # .deleted includes backup ID: bucket/.deleted/backups/123
-    assert_match %r{/\.deleted/backups/#{@backup.id}}, deleted_path
-    assert_includes deleted_path, @backup.destination_storage.bucket_name
+    assert_empty purged_paths(@backup)
   end
 
   test "skips disabled backups" do
-    mock_status = MockStatus.new(true)
-    captured_commands = []
+    perform_with_folders "2020-01-01/\n"
 
-    capture_stub = lambda do |*command|
-      captured_commands << command
-      [ "", "", mock_status ]
-    end
-
-    Open3.stub :capture3, capture_stub do
-      @job.perform
-    end
-
-    disabled_backup = backups(:disabled_backup)
-    paths = captured_commands.map { |cmd| cmd[2] }
-
-    # Disabled backup's path should not appear
-    assert_not paths.any? { |p| p.include?(disabled_backup.destination_storage.bucket_name) && p.include?(disabled_backup.destination_path.to_s) }
+    listed = @commands.select { |command| command.second == "lsf" }.map(&:third)
+    assert_equal Backup.enabled.map { |backup| deleted_path(backup) }.sort, listed.sort
   end
 
   private
-    MockStatus = Struct.new(:success) do
-      def success?
-        success
+    def perform_with_folders(folders, success: true)
+      capture = lambda do |*command|
+        @commands << command
+        [ folders, "", Status.new(success) ]
       end
+
+      Open3.stub(:capture3, capture) { CleanupDeletedFilesJob.new.perform }
+    end
+
+    def purged_paths(backup)
+      @commands.select { |command| command.second == "purge" }.map(&:third).select { |path| path.start_with?("#{deleted_path(backup)}/") }
+    end
+
+    def deleted_path(backup)
+      backup.deleted_rclone_base_path("destination")
     end
 end

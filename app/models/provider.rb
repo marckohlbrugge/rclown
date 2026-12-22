@@ -24,6 +24,9 @@ class Provider < ApplicationRecord
   validates :provider_type, presence: true
   validates :access_key_id, presence: true
   validates :secret_access_key, presence: true
+  # Each of these becomes a line in the rclone config, where a line break would add options of its own.
+  validates :endpoint, :region, :access_key_id, :secret_access_key,
+    format: { without: /[[:cntrl:]]/, message: "can't contain line breaks or control characters" }
   validates :endpoint, presence: true, if: -> { cloudflare_r2? || s3_compatible? }
 
   def provider_type_name

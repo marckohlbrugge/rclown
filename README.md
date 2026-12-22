@@ -43,6 +43,10 @@ For deploying your own fork with customizations, see [Kamal Deployment](docs/kam
 
 For Dokku-based hosting, see [Dokku Deployment](docs/dokku-deployment.md).
 
+### Upgrading
+
+Update to the latest image, and check that both `HTTP_AUTH_USERNAME` and `HTTP_AUTH_PASSWORD` are set. Without them, Rclown refuses every request. If something in front of Rclown already handles sign-in, set `DISABLE_HTTP_AUTH=true` instead.
+
 ## Development
 
 ```bash

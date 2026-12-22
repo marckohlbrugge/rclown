@@ -72,7 +72,7 @@ docker run \
   ...
 ```
 
-When both variables are set, Rclown will require authentication to access the dashboard.
+Without both variables, Rclown refuses every request. If something in front of Rclown already handles sign-in, set `DISABLE_HTTP_AUTH=true` to run it without its own.
 
 #### Email Notifications
 
