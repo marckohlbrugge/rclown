@@ -26,7 +26,7 @@ class ProvidersController < ApplicationController
   end
 
   def update
-    if @provider.update(provider_params)
+    if @provider.update(provider_params.reject { |name, value| name == "secret_access_key" && value.blank? })
       redirect_to @provider, notice: "Provider was successfully updated."
     else
       render :edit, status: :unprocessable_entity
