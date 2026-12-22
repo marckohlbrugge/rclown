@@ -66,6 +66,11 @@ class BackupRunTest < ActiveSupport::TestCase
     assert_includes @run.raw_log, "Second line"
   end
 
+  test "append_log accepts invalid UTF-8" do
+    @run.append_log("ERROR : bad\xFFname: failed\n")
+    assert_includes @run.raw_log, "bad\uFFFDname"
+  end
+
   test "has_log? returns true when log present" do
     run = BackupRun.create!(backup: backups(:daily_backup), status: :pending)
     run.append_log("Some log content")
