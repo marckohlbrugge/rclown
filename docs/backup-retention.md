@@ -50,14 +50,14 @@ bucket/
 
 ### Cleanup
 
-`CleanupDeletedFilesJob` runs periodically to purge old files:
+`CleanupDeletedFilesJob` runs every night. It lists the date folders of each enabled backup and purges the ones older than `retention_days`:
 
 ```bash
-rclone delete dest:.deleted/backups/{id}/ --min-age {retention_days}d
-rclone rmdirs dest:.deleted/backups/{id}/ --leave-root
+rclone lsf dest:.deleted/backups/{id} --dirs-only
+rclone purge dest:.deleted/backups/{id}/{date}
 ```
 
-The `--min-age` flag uses actual file metadata (upload time), not folder names, so cleanup works correctly regardless of directory structure.
+The folder name is the date a file was deleted. Don't use `rclone delete --min-age` here: a moved file keeps the modification time it had in the source, so a file last changed a year ago would be removed the night after it was deleted.
 
 ### Configuration
 
