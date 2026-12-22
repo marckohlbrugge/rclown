@@ -39,16 +39,16 @@ Key settings to configure:
 
 ### 3. Set up secrets
 
-Create `.kamal/secrets` with your credentials (this file is gitignored):
+`.kamal/secrets` says where each secret comes from. The file is in git, so never put a password or key in it directly.
+
+As it stands, it reads the Rails master key from `config/master.key` (gitignored) and the HTTP Basic Auth credentials for the dashboard (required) from your environment. Set them in the shell you deploy from:
 
 ```sh
-# Rails master key (find in config/master.key or generate with bin/rails credentials:edit)
-RAILS_MASTER_KEY=your_master_key
-
-# HTTP Basic Auth for the dashboard (required)
-HTTP_AUTH_USERNAME=admin
-HTTP_AUTH_PASSWORD=your_secure_password
+export HTTP_AUTH_USERNAME=admin
+export HTTP_AUTH_PASSWORD=your_secure_password
 ```
+
+`config/deploy.yml` passes them to the app under `env/secret`. Without them, Rclown refuses every request.
 
 You can also use 1Password CLI to manage secrets:
 
