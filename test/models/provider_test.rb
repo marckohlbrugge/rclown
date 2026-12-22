@@ -52,6 +52,17 @@ class ProviderTest < ActiveSupport::TestCase
     assert_includes provider.errors[:endpoint], "can't be blank"
   end
 
+  test "rejects line breaks in values written to the rclone config" do
+    %i[ endpoint region access_key_id secret_access_key ].each do |attribute|
+      [ "value\ntype = local", "value\rtype = local" ].each do |value|
+        provider = Provider.new(name: "Injection", provider_type: :amazon_s3, access_key_id: "key", secret_access_key: "secret", attribute => value)
+
+        assert_not provider.valid?, "#{attribute} accepted #{value.inspect}"
+        assert_includes provider.errors[attribute], "can't contain line breaks or control characters"
+      end
+    end
+  end
+
   test "encrypts access_key_id when saved" do
     # Create a new provider to test encryption (fixtures store plain text)
     provider = Provider.create!(
