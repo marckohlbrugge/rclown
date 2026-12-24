@@ -1,0 +1,7 @@
+<%# A storage named inside another record: its provider's mark, its name as a link, and a path within it. %>
+<span class="flex items-start gap-2">
+  <span class="flex h-lh shrink-0 items-center"><%= render "providers/icon", provider: storage.provider %></span>
+  <span class="mono min-w-0 wrap-break-word">
+    <%= link_to storage.name, storage, class: "link" %><% if local_assigns[:path].present? %><span class="text-muted">/<%= path %></span><% end %>
+  </span>
+</span>

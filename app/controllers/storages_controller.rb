@@ -2,7 +2,7 @@ class StoragesController < ApplicationController
   before_action :set_storage, only: %i[show edit update destroy]
 
   def index
-    @storages = Storage.includes(:provider).order(created_at: :desc)
+    @storages = Storage.includes(:provider, :source_backups, :destination_backups).sort_by { |storage| storage.name.downcase }
   end
 
   def show

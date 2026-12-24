@@ -1,7 +1,7 @@
-<% page_header "Edit Provider" %>
+<% page_header "Edit provider", crumbs: { "Providers" => providers_path, @provider.name => @provider } %>
 
-<div class="bg-white rounded-2xl border-2 border-gray-200">
-  <div class="px-4 py-6 sm:px-6">
-    <%= render "form", provider: @provider %>
-  </div>
-</div>
+<%= render "form", provider: @provider %>
+
+<%= render "shared/danger", title: "Delete this provider", description: "Removes it and its #{pluralize(@provider.storages.count, "storage")}. Nothing is deleted at the provider itself." do %>
+  <%= button_to "Delete provider", @provider, method: :delete, class: "btn btn-danger", data: { turbo_confirm: "Delete this provider and all of its storages?" } %>
+<% end %>

@@ -1,119 +1,67 @@
 <%= turbo_stream_from @backup %>
 
-<% page_header "Backup Run ##{@run.id}" do %>
-  <%= link_to "Back to Backup", @backup, class: "inline-flex items-center rounded-xl border-2 border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" %>
+<% meta = capture do %>
+  <%= status_mark(@run.status) %>
+  <% if @run.dry_run? %>
+    <span class="badge">Dry run</span>
+  <% end %>
+  <% if @run.started_at %>
+    <span><%= @run.running? ? "Started" : "Ran" %> <%= time_ago(@run.started_at) %></span>
+  <% end %>
 <% end %>
 
-<div class="space-y-6">
-  <%# Run Details %>
-  <div class="bg-white rounded-2xl border-2 border-gray-200">
-    <div class="px-4 py-6 sm:px-6 flex items-center justify-between">
-      <h3 class="text-base font-semibold text-gray-900">Run Details</h3>
-      <%
-        case @run.status
-        when "success"
-          badge_class = "bg-green-100 text-green-700"
-          icon = :check
-        when "failed"
-          badge_class = "bg-red-100 text-red-700"
-          icon = :x
-        when "running"
-          badge_class = "bg-blue-100 text-blue-700"
-          icon = :spinner
-        when "cancelled"
-          badge_class = "bg-yellow-100 text-yellow-700"
-          icon = :stop
-        else
-          badge_class = "bg-gray-100 text-gray-600"
-          icon = :clock
-        end
-      %>
-      <span class="inline-flex items-center gap-1 rounded-lg px-2.5 py-1 text-sm font-medium <%= badge_class %>">
-        <% case icon %>
-        <% when :check %>
-          <svg class="size-4" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
-          </svg>
-        <% when :x %>
-          <svg class="size-4" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M6.28 5.22a.75.75 0 00-1.06 1.06L8.94 10l-3.72 3.72a.75.75 0 101.06 1.06L10 11.06l3.72 3.72a.75.75 0 101.06-1.06L11.06 10l3.72-3.72a.75.75 0 00-1.06-1.06L10 8.94 6.28 5.22z" />
-          </svg>
-        <% when :spinner %>
-          <svg class="size-4 animate-spin" viewBox="0 0 24 24" fill="none">
-            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-          </svg>
-        <% when :stop %>
-          <svg class="size-4" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M2 10a8 8 0 1116 0 8 8 0 01-16 0zm5-2.25A.75.75 0 017.75 7h4.5a.75.75 0 01.75.75v4.5a.75.75 0 01-.75.75h-4.5a.75.75 0 01-.75-.75v-4.5z" clip-rule="evenodd" />
-          </svg>
-        <% when :clock %>
-          <svg class="size-4" viewBox="0 0 20 20" fill="currentColor">
-            <path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm.75-13a.75.75 0 00-1.5 0v5c0 .414.336.75.75.75h4a.75.75 0 000-1.5h-3.25V5z" clip-rule="evenodd" />
-          </svg>
-        <% end %>
-        <%= @run.status.capitalize %>
-        <% if @run.dry_run? %> (Dry Run)<% end %>
-      </span>
-    </div>
-    <div class="border-t border-gray-100">
-      <dl class="divide-y divide-gray-100">
-        <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-          <dt class="text-sm font-medium text-gray-900">Backup</dt>
-          <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0">
-            <%= link_to "#{@backup.source_storage.name} → #{@backup.destination_storage.name}", @backup, class: "text-blue-600 hover:text-blue-500" %>
-          </dd>
-        </div>
-        <% if @run.source_rclone_path.present? || @run.destination_rclone_path.present? %>
-          <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-            <dt class="text-sm font-medium text-gray-900">Paths</dt>
-            <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0 font-mono">
-              <%= @run.source_rclone_path %> → <%= @run.destination_rclone_path %>
-            </dd>
-          </div>
-        <% end %>
-        <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-          <dt class="text-sm font-medium text-gray-900">Started</dt>
-          <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0">
-            <%= @run.started_at&.strftime("%B %d, %Y at %I:%M:%S %p") || "Not started" %>
-          </dd>
-        </div>
-        <% if @run.finished_at %>
-          <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-            <dt class="text-sm font-medium text-gray-900">Finished</dt>
-            <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0">
-              <%= @run.finished_at.strftime("%B %d, %Y at %I:%M:%S %p") %>
-            </dd>
-          </div>
-        <% end %>
-        <% if @run.formatted_duration %>
-          <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-            <dt class="text-sm font-medium text-gray-900">Duration</dt>
-            <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0"><%= @run.formatted_duration %></dd>
-          </div>
-        <% end %>
-        <% if @run.exit_code %>
-          <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-            <dt class="text-sm font-medium text-gray-900">Exit Code</dt>
-            <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0">
-              <code class="rounded bg-gray-100 px-2 py-1 text-xs"><%= @run.exit_code %></code>
-            </dd>
-          </div>
-        <% end %>
-        <% if @run.rclone_pid && @run.running? %>
-          <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-            <dt class="text-sm font-medium text-gray-900">Process ID</dt>
-            <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0">
-              <%= @run.rclone_pid %>
-              <% if stats = @run.process_stats %>
-                <span class="ml-2 text-gray-400">CPU: <%= stats[:cpu] %>% | Mem: <%= stats[:memory] %>%</span>
-              <% end %>
-            </dd>
-          </div>
-        <% end %>
-      </dl>
-    </div>
-  </div>
+<% page_header "Run ##{@run.id}", meta: meta, crumbs: { "Backups" => backups_path, backup_name(@backup) => @backup } do %>
+  <% if @run.running? %>
+    <%= button_to "Cancel run", backup_cancellation_path(@backup), method: :post, class: "btn btn-danger" %>
+  <% end %>
+<% end %>
 
-  <%= render "backups/runs/logs", run: @run %>
+<div class="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
+  <aside class="lg:col-start-2 lg:row-start-1">
+    <dl class="facts">
+      <dt>Started</dt>
+      <dd><%= @run.started_at ? full_time(@run.started_at) : "Not yet" %></dd>
+      <% if @run.finished_at %>
+        <dt>Finished</dt>
+        <dd><%= full_time(@run.finished_at) %></dd>
+      <% end %>
+      <% if @run.formatted_duration %>
+        <dt>Duration</dt>
+        <dd class="mono"><%= @run.formatted_duration %></dd>
+      <% end %>
+      <% if @run.source_bytes %>
+        <dt>Size</dt>
+        <dd class="mono"><%= format_bytes(@run.source_bytes) %></dd>
+      <% end %>
+      <% if @run.source_count %>
+        <dt>Objects</dt>
+        <dd class="mono"><%= number_with_delimiter(@run.source_count) %></dd>
+      <% end %>
+      <% if @run.exit_code %>
+        <dt>Exit code</dt>
+        <dd class="mono"><%= @run.exit_code %></dd>
+      <% end %>
+      <% if @run.rclone_pid && @run.running? %>
+        <dt>Process</dt>
+        <dd class="mono">
+          <%= @run.rclone_pid %>
+          <% if stats = @run.process_stats %>
+            <span class="text-muted">· CPU <%= stats[:cpu] %>% · memory <%= stats[:memory] %>%</span>
+          <% end %>
+        </dd>
+      <% end %>
+      <% if @run.source_rclone_path.present? %>
+        <dt>From</dt>
+        <dd class="mono"><%= @run.source_rclone_path %></dd>
+      <% end %>
+      <% if @run.destination_rclone_path.present? %>
+        <dt>To</dt>
+        <dd class="mono"><%= @run.destination_rclone_path %></dd>
+      <% end %>
+    </dl>
+  </aside>
+
+  <div class="min-w-0 lg:col-start-1 lg:row-start-1">
+    <%= render "backups/runs/logs", run: @run %>
+  </div>
 </div>

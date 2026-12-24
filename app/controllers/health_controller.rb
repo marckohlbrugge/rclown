@@ -1,7 +1,7 @@
 class HealthController < ApplicationController
   def show
     @system_health = SystemHealth.new
-    @running_backups = BackupRun.running.includes(:backup)
+    @running_backups = BackupRun.running.includes(backup: [ :source_storage, :destination_storage ])
     @queue_stats = queue_stats
   end
 

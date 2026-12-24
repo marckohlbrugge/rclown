@@ -1,0 +1,14 @@
+<% provider_column = local_assigns.fetch(:provider_column, true) %>
+<ul role="list" class="records grid-cols-[minmax(0,1fr)_auto] <%= provider_column ? "md:grid-cols-[minmax(0,1fr)_auto_auto_auto]" : "md:grid-cols-[minmax(0,1fr)_auto_auto]" %>">
+  <li aria-hidden="true" class="records-head">
+    <span class="<%= "pl-6.5" if provider_column %>">Storage</span>
+    <% if provider_column %>
+      <span>Provider</span>
+    <% end %>
+    <span>Used as</span>
+    <span class="text-right">Backups</span>
+  </li>
+  <% storages.each do |storage| %>
+    <%= render "storages/storage", storage: storage, provider_column: provider_column %>
+  <% end %>
+</ul>

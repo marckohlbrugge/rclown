@@ -1,99 +1,98 @@
 <%= turbo_stream_from @backup %>
 
-<% page_header "#{@backup.source_storage.name} → #{@backup.destination_storage.name}" do %>
-  <div class="flex items-center gap-x-3">
-    <% if @backup.running? %>
-      <%= button_to "Cancel", backup_cancellation_path(@backup), method: :post, class: "inline-flex items-center rounded-xl bg-red-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-red-500" %>
-    <% else %>
-      <%= button_to "Run Now", backup_execution_path(@backup), method: :post, class: "inline-flex items-center rounded-xl bg-green-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-green-500" %>
-      <%= button_to "Dry Run", backup_dry_run_path(@backup), method: :post, class: "inline-flex items-center rounded-xl border-2 border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" %>
-    <% end %>
-    <%= link_to "Edit", edit_backup_path(@backup), class: "inline-flex items-center rounded-xl border-2 border-gray-200 bg-white px-4 py-2.5 text-sm font-semibold text-gray-700 hover:bg-gray-50" %>
-  </div>
+<% status = @backup.status %>
+<% last_run = @backup.runs.completed.where(dry_run: false).order(finished_at: :desc).first %>
+<% meta = capture do %>
+  <%= status_mark(status, label: status == "pending" ? "Never run" : nil) %>
+  <% if status == "running" %>
+    <span>Started <%= time_ago(@backup.runs.running.minimum(:started_at) || Time.current) %></span>
+  <% elsif last_run %>
+    <span>Last run <%= time_ago(last_run.finished_at) %></span>
+  <% end %>
 <% end %>
 
-<div class="space-y-6">
-  <%# Analytics Charts %>
-  <%= render "backups/analytics", backup: @backup %>
+<% page_header @backup.name, heading: backup_name(@backup), mono: true, meta: meta, crumbs: { "Backups" => backups_path } do %>
+  <% if @backup.running? %>
+    <%= button_to "Cancel run", backup_cancellation_path(@backup), method: :post, class: "btn btn-danger" %>
+  <% else %>
+    <%= button_to "Run now", backup_execution_path(@backup), method: :post, class: "btn btn-primary" %>
+    <%= button_to "Dry run", backup_dry_run_path(@backup), method: :post, class: "btn btn-secondary" %>
+  <% end %>
+  <%= link_to "Edit", edit_backup_path(@backup), class: "btn btn-secondary" %>
+<% end %>
 
-  <%# Backup Details %>
-  <div class="bg-white rounded-2xl border-2 border-gray-200">
-    <div class="px-4 py-6 sm:px-6 flex items-center justify-between">
-      <h3 class="text-base font-semibold text-gray-900">Configuration</h3>
-      <div class="flex items-center gap-x-2">
-        <%= render "backups/status_badge", backup: @backup %>
-        <% if @backup.enabled? %>
-          <%= button_to "Disable", backup_enablement_path(@backup), method: :delete, class: "text-sm text-gray-500 hover:text-gray-700" %>
-        <% else %>
-          <%= button_to "Enable", backup_enablement_path(@backup), method: :post, class: "text-sm text-blue-600 hover:text-blue-500" %>
-        <% end %>
+<div class="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
+  <%# One column on a wide screen. On a narrow one its sections join the grid, so the facts sit between them. %>
+  <div class="flex min-w-0 flex-col gap-10 max-lg:contents">
+    <section class="flex flex-col gap-5">
+      <div class="flex flex-col gap-2">
+        <%= render "backups/history", backup: @backup, wide: true %>
+        <p class="mono flex justify-between text-muted">
+          <span><%= (Backup::HISTORY_DAYS - 1).days.ago.to_date.strftime("%b %-d") %></span>
+          <span>Today</span>
+        </p>
       </div>
-    </div>
-    <div class="border-t border-gray-100">
-      <dl class="divide-y divide-gray-100">
-        <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-          <dt class="text-sm font-medium text-gray-900">Source</dt>
-          <dd class="mt-1 sm:col-span-2 sm:mt-0">
-            <%= link_to @backup.source_storage, class: "inline-flex items-center gap-2 rounded-xl border-2 border-gray-200 px-3 py-2 hover:border-gray-300" do %>
-              <%= render "providers/icon", provider: @backup.source_storage.provider, size_class: "size-5" %>
-              <span class="font-medium text-gray-900"><%= @backup.source_storage.name %></span>
-              <span class="text-sm text-gray-500"><%= @backup.source_storage.provider.name %></span>
-            <% end %>
-            <span class="ml-2 font-mono text-sm text-gray-500"><%= @backup.source_full_path %></span>
-          </dd>
-        </div>
-        <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-          <dt class="text-sm font-medium text-gray-900">Destination</dt>
-          <dd class="mt-1 sm:col-span-2 sm:mt-0">
-            <%= link_to @backup.destination_storage, class: "inline-flex items-center gap-2 rounded-xl border-2 border-gray-200 px-3 py-2 hover:border-gray-300" do %>
-              <%= render "providers/icon", provider: @backup.destination_storage.provider, size_class: "size-5" %>
-              <span class="font-medium text-gray-900"><%= @backup.destination_storage.name %></span>
-              <span class="text-sm text-gray-500"><%= @backup.destination_storage.provider.name %></span>
-            <% end %>
-            <span class="ml-2 font-mono text-sm text-gray-500"><%= @backup.destination_full_path %></span>
-          </dd>
-        </div>
-        <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-          <dt class="text-sm font-medium text-gray-900">Schedule</dt>
-          <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0"><%= @backup.schedule.capitalize %></dd>
-        </div>
-        <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-          <dt class="text-sm font-medium text-gray-900">Next Run</dt>
-          <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0">
-            <% if @backup.enabled? && @backup.next_run_at %>
-              <%= @backup.next_run_at.strftime("%B %d, %Y at %I:%M %p") %>
-              <span class="text-gray-400">(<%= time_ago_in_words(@backup.next_run_at) %> from now)</span>
-            <% else %>
-              <span class="text-gray-400">Disabled</span>
-            <% end %>
-          </dd>
-        </div>
-        <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-          <dt class="text-sm font-medium text-gray-900">Last 30 Days</dt>
-          <dd class="mt-1 sm:col-span-2 sm:mt-0 flex items-center">
-            <%= render "backups/history_dots", backup: @backup %>
-          </dd>
-        </div>
-      </dl>
-    </div>
-  </div>
 
-  <%# Recent Runs %>
-  <div class="bg-white rounded-2xl border-2 border-gray-200">
-    <div class="px-4 py-6 sm:px-6">
-      <h3 class="text-base font-semibold text-gray-900">Recent Runs</h3>
-    </div>
-    <div class="border-t border-gray-100">
-      <ul id="<%= dom_id(@backup, :runs) %>" role="list" class="divide-y divide-gray-100">
-        <% @runs.each do |run| %>
-          <%= render "backup_runs/run", run: run %>
-        <% end %>
-      </ul>
-      <% if @runs.empty? %>
-        <div class="px-4 py-8 text-center text-sm text-gray-500">
-          No runs yet. Click "Run Now" to start your first backup.
+      <% points = @backup.chart_data %>
+      <% if points.many? %>
+        <% stats = @backup.chart_stats(points) %>
+        <div class="grid gap-x-10 gap-y-6 sm:grid-cols-2">
+          <%= render "backups/trend", title: "Size",
+                points: points.map { |point| [ point[:date], point[:size_bytes], "#{point[:date].strftime("%b %-d")}: #{format_bytes(point[:size_bytes])}" ] },
+                range: [ format_bytes(stats[:size][:min]), format_bytes(stats[:size][:max]) ] %>
+          <%= render "backups/trend", title: "Duration",
+                points: points.map { |point| [ point[:date], point[:duration_seconds], "#{point[:date].strftime("%b %-d")}: #{format_duration(point[:duration_seconds])}" ] },
+                range: [ format_duration(stats[:duration][:min]), format_duration(stats[:duration][:max]) ] %>
         </div>
       <% end %>
-    </div>
+    </section>
+
+    <section class="flex flex-col gap-3 max-lg:order-1">
+      <h2 class="font-semibold">Runs</h2>
+      <% if @runs.any? %>
+        <ul id="<%= dom_id(@backup, :runs) %>" role="list" class="records grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]">
+          <li aria-hidden="true" class="records-head">
+            <span>Status</span>
+            <span>Started</span>
+            <span class="text-right">Duration</span>
+            <span class="text-right">Size</span>
+            <span class="text-right">Exit code</span>
+          </li>
+          <%= render partial: "backup_runs/run", collection: @runs %>
+        </ul>
+      <% else %>
+        <p class="text-muted">No runs yet. Run it now, or wait for the schedule.</p>
+      <% end %>
+    </section>
   </div>
+
+  <aside>
+    <dl class="facts">
+      <dt>Source</dt>
+      <dd><%= render "storages/reference", storage: @backup.source_storage, path: @backup.source_path %></dd>
+      <dt>Destination</dt>
+      <dd><%= render "storages/reference", storage: @backup.destination_storage, path: @backup.destination_path %></dd>
+      <dt>Schedule</dt>
+      <dd class="flex flex-wrap items-center gap-x-3 gap-y-1">
+        <span><%= @backup.schedule.capitalize %><%= ", disabled" unless @backup.enabled? %></span>
+        <%= button_to @backup.enabled? ? "Disable" : "Enable", backup_enablement_path(@backup), method: (@backup.enabled? ? :delete : :post), class: "link cursor-pointer text-muted" %>
+      </dd>
+      <% if @backup.enabled? %>
+        <dt>Next run</dt>
+        <dd><%= next_run(@backup) %></dd>
+      <% end %>
+      <dt>Compares</dt>
+      <dd><%= { "default" => "Size and modified time", "size_only" => "Size only", "checksum" => "Checksum" }.fetch(@backup.comparison_mode) %></dd>
+      <dt>Verifies</dt>
+      <dd>
+        <% if @backup.verify_enabled? %>
+          Object count within <span class="mono"><%= number_with_precision(@backup.verify_tolerance_percent, strip_insignificant_zeros: true) %>%</span>
+        <% else %>
+          <span class="text-muted">Off</span>
+        <% end %>
+      </dd>
+      <dt>Keeps deleted</dt>
+      <dd><%= pluralize(@backup.retention_days, "day") %></dd>
+    </dl>
+  </aside>
 </div>

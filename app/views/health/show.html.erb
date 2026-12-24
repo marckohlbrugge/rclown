@@ -1,102 +1,60 @@
-<% page_header "System Health" %>
+<% page_header "Health" do %>
+  <%= link_to mission_control_jobs_path, class: "btn btn-secondary", data: { turbo: false } do %>
+    Job queue <%= icon "arrow-top-right-on-square", "fill-muted" %>
+  <% end %>
+<% end %>
 
-<div class="space-y-6">
-  <%# System Stats %>
-  <div class="grid grid-cols-2 gap-4 sm:grid-cols-4">
-    <div class="rounded-2xl border-2 border-gray-200 px-4 py-5">
-      <dt class="text-sm font-medium text-gray-500">CPU</dt>
-      <dd class="mt-1 text-2xl font-semibold text-gray-900">
-        <%= @system_health.cpu_usage ? "#{@system_health.cpu_usage}%" : "N/A" %>
-      </dd>
-    </div>
-    <div class="rounded-2xl border-2 border-gray-200 px-4 py-5">
-      <dt class="text-sm font-medium text-gray-500">Memory</dt>
-      <% if mem = @system_health.memory_usage %>
-        <dd class="mt-1 text-2xl font-semibold text-gray-900"><%= mem[:percentage] %>%</dd>
-        <dd class="text-xs text-gray-500"><%= mem[:used] %> / <%= mem[:total] %></dd>
-      <% else %>
-        <dd class="mt-1 text-2xl font-semibold text-gray-900">N/A</dd>
-      <% end %>
-    </div>
-    <div class="rounded-2xl border-2 border-gray-200 px-4 py-5">
-      <dt class="text-sm font-medium text-gray-500">Disk</dt>
-      <% if disk = @system_health.disk_usage %>
-        <dd class="mt-1 text-2xl font-semibold text-gray-900"><%= disk[:percentage] %>%</dd>
-        <dd class="text-xs text-gray-500"><%= disk[:used] %> / <%= disk[:total] %></dd>
-      <% else %>
-        <dd class="mt-1 text-2xl font-semibold text-gray-900">N/A</dd>
-      <% end %>
-    </div>
-    <div class="rounded-2xl border-2 border-gray-200 px-4 py-5">
-      <dt class="text-sm font-medium text-gray-500">Uptime</dt>
-      <dd class="mt-1 text-2xl font-semibold text-gray-900"><%= @system_health.uptime || "N/A" %></dd>
-    </div>
-  </div>
+<% memory, disk = @system_health.memory_usage, @system_health.disk_usage %>
+<dl class="grid grid-cols-2 gap-x-8 gap-y-6 sm:grid-cols-4">
+  <% if load = @system_health.load_average %>
+    <%= render "health/figure", label: "Load", value: number_with_precision(load, precision: 2), detail: "1 min average" %>
+  <% else %>
+    <%= render "health/figure", label: "CPU", value: (cpu = @system_health.cpu_usage) && "#{cpu}%" %>
+  <% end %>
+  <%= render "health/figure", label: "Memory", value: memory && "#{memory[:percentage]}%", detail: memory && "#{memory[:used]} of #{memory[:total]}" %>
+  <%= render "health/figure", label: "Disk", value: disk && "#{disk[:percentage]}%", detail: disk && "#{disk[:used]} of #{disk[:total]}" %>
+  <%= render "health/figure", label: "Uptime", value: @system_health.uptime %>
+</dl>
 
-  <%# Queue Stats %>
-  <div class="bg-white rounded-2xl border-2 border-gray-200">
-    <div class="px-4 py-6 sm:px-6">
-      <h3 class="text-base font-semibold text-gray-900">Job Queue</h3>
-    </div>
-    <div class="border-t border-gray-100">
-      <dl class="divide-y divide-gray-100">
-        <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-          <dt class="text-sm font-medium text-gray-900">Pending Jobs</dt>
-          <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0"><%= @queue_stats[:pending] %></dd>
-        </div>
-        <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-          <dt class="text-sm font-medium text-gray-900">Scheduled Jobs</dt>
-          <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0"><%= @queue_stats[:scheduled] %></dd>
-        </div>
-        <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-          <dt class="text-sm font-medium text-gray-900">In Progress</dt>
-          <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0"><%= @queue_stats[:in_progress] %></dd>
-        </div>
-        <div class="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-          <dt class="text-sm font-medium text-gray-900">rclone Version</dt>
-          <dd class="mt-1 text-sm text-gray-700 sm:col-span-2 sm:mt-0 font-mono"><%= @system_health.rclone_version || "N/A" %></dd>
-        </div>
-      </dl>
-    </div>
-  </div>
+<div class="grid gap-x-14 gap-y-10 lg:grid-cols-[minmax(0,1fr)_19rem]">
+  <section class="flex min-w-0 flex-col gap-3">
+    <h2 class="font-semibold">Running now</h2>
+    <% if @running_backups.any? %>
+      <ul role="list" class="records grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_auto_auto]">
+        <li aria-hidden="true" class="records-head">
+          <span class="pl-6.5">Backup</span>
+          <span class="text-right">Started</span>
+          <span class="text-right">Process</span>
+          <span class="text-right">CPU · memory</span>
+        </li>
+        <% @running_backups.each do |run| %>
+          <% stats = run.process_stats %>
+          <li class="record">
+            <div class="flex min-w-0 items-start gap-2.5 max-md:col-span-full">
+              <span class="flex h-lh items-center"><%= status_icon("running") %></span>
+              <%= link_to backup_name(run.backup), backup_run_path(run.backup, run), class: "row-link mono min-w-0 wrap-break-word" %>
+            </div>
+            <p class="whitespace-nowrap md:text-right"><span class="md:sr-only">Started</span> <%= run.started_at ? time_ago(run.started_at) : "queued" %></p>
+            <p class="mono text-right max-md:hidden"><%= run.rclone_pid || "—" %></p>
+            <p class="mono text-right"><%= stats ? "#{stats[:cpu]}% · #{stats[:memory]}%" : "—" %></p>
+          </li>
+        <% end %>
+      </ul>
+    <% else %>
+      <p class="text-muted">Nothing is running.</p>
+    <% end %>
+  </section>
 
-  <%# Running Backups %>
-  <div class="bg-white rounded-2xl border-2 border-gray-200">
-    <div class="px-4 py-6 sm:px-6">
-      <h3 class="text-base font-semibold text-gray-900">Running Backups</h3>
-    </div>
-    <div class="border-t border-gray-100">
-      <% if @running_backups.any? %>
-        <ul role="list" class="divide-y divide-gray-100">
-          <% @running_backups.each do |run| %>
-            <li>
-              <%= link_to backup_run_path(run.backup, run), class: "flex items-center justify-between px-4 py-4 hover:bg-gray-50 sm:px-6" do %>
-                <div class="min-w-0">
-                  <p class="text-base font-medium text-gray-900">
-                    <%= run.backup.source_storage.name %> → <%= run.backup.destination_storage.name %>
-                  </p>
-                  <p class="text-sm text-gray-600">
-                    Started <%= time_ago_in_words(run.started_at) %> ago
-                    <% if run.rclone_pid %>
-                      · PID: <%= run.rclone_pid %>
-                    <% end %>
-                  </p>
-                </div>
-                <% if stats = run.process_stats %>
-                  <div class="text-right text-sm text-gray-500">
-                    <p>CPU: <%= stats[:cpu] %>%</p>
-                    <p>Mem: <%= stats[:memory] %>%</p>
-                  </div>
-                <% end %>
-              <% end %>
-            </li>
-          <% end %>
-        </ul>
-      <% else %>
-        <div class="px-4 py-8 text-center text-sm text-gray-500">
-          No backups currently running.
-        </div>
-      <% end %>
-    </div>
-  </div>
+  <aside>
+    <dl class="facts">
+      <dt>Jobs pending</dt>
+      <dd class="mono"><%= @queue_stats[:pending] %></dd>
+      <dt>Jobs scheduled</dt>
+      <dd class="mono"><%= @queue_stats[:scheduled] %></dd>
+      <dt>Jobs in progress</dt>
+      <dd class="mono"><%= @queue_stats[:in_progress] %></dd>
+      <dt>rclone</dt>
+      <dd class="mono"><%= @system_health.rclone_version&.delete_prefix("rclone ") || "Not found" %></dd>
+    </dl>
+  </aside>
 </div>

@@ -1,22 +1,38 @@
 class Backup < ApplicationRecord
   include Executable, Schedulable, Enableable, Cancellable
 
+  HISTORY_DAYS = 30
+
   enum :comparison_mode, { default: 0, size_only: 1, checksum: 2 }
 
   belongs_to :source_storage, class_name: "Storage"
   belongs_to :destination_storage, class_name: "Storage"
 
   has_many :runs, class_name: "BackupRun", dependent: :destroy
-
-  def runs_by_day(days: 30)
-    runs.where(dry_run: false, created_at: days.days.ago..).group_by { |r| r.created_at.to_date }
-  end
+  has_many :recent_runs, -> { where(dry_run: false, created_at: (HISTORY_DAYS - 1).days.ago.beginning_of_day..).order(:created_at) }, class_name: "BackupRun"
 
   validate :source_and_destination_differ
   validate :source_storage_allows_source_usage
   validate :destination_storage_allows_destination_usage
 
   before_validation :generate_name, if: -> { name.blank? && source_storage && destination_storage }
+
+  # Running, disabled, or how the last run ended. Dry runs don't count: they copy nothing.
+  def status
+    if running?
+      "running"
+    elsif !enabled?
+      "disabled"
+    else
+      runs.completed.where(dry_run: false).order(finished_at: :desc).pick(:status) || "pending"
+    end
+  end
+
+  # The last 30 days, oldest first, each with the runs started that day.
+  def daily_runs
+    runs_by_day = recent_runs.group_by { |run| run.created_at.to_date }
+    (HISTORY_DAYS - 1).days.ago.to_date.upto(Date.current).map { |day| [ day, runs_by_day.fetch(day, []) ] }
+  end
 
   # Path methods for rclone commands
   def source_rclone_path(remote_name = "source")

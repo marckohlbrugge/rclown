@@ -1,41 +1,38 @@
-<% page_header "Backups" do %>
-  <%= link_to "New Backup", new_backup_path, class: "inline-flex items-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500" %>
-<% end %>
+<% content_for :title, "Backups" %>
 
-<div class="bg-white rounded-2xl border-2 border-gray-200">
-  <% if @backups.any? %>
-    <div data-controller="filter">
-      <div class="px-4 py-3 sm:px-6 border-b border-gray-100">
-        <input type="text"
-               data-filter-target="input"
-               data-action="input->filter#filter"
-               placeholder="Filter backups…"
-               class="block w-full rounded-lg border-0 py-2 px-3 text-gray-900 ring-1 ring-inset ring-gray-300 placeholder:text-gray-400 focus:ring-2 focus:ring-inset focus:ring-blue-600 sm:text-sm">
-      </div>
-      <ul role="list" class="divide-y divide-gray-100">
-        <% @backups.each do |backup| %>
-          <%= render "backup", backup: backup %>
+<% if @backups.any? %>
+  <% statuses = @backups.index_with(&:status) %>
+  <% sizes = @backups.index_with(&:latest_size) %>
+  <% upcoming = @backups.filter_map(&:next_run_at).min %>
+
+  <header class="flex flex-wrap items-start justify-between gap-x-6 gap-y-4">
+    <div class="flex min-w-0 flex-col gap-1.5">
+      <h1 class="text-2xl font-semibold tracking-tight text-balance"><%= backups_headline(statuses.values) %></h1>
+      <p class="text-subtle text-pretty">
+        <% if sizes.values.any? %>
+          <%= format_bytes(sizes.values.compact.sum) %> protected across <%= pluralize(@backups.size, "backup") %>.
         <% end %>
-      </ul>
-      <div class="px-4 py-6 text-center hidden" data-filter-target="empty">
-        <p class="text-sm text-gray-500">No backups match your filter.</p>
-      </div>
-    </div>
-  <% else %>
-    <div class="px-4 py-12 text-center">
-      <svg class="mx-auto size-12 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4" />
-      </svg>
-      <h3 class="mt-2 text-sm font-semibold text-gray-900">No backups</h3>
-      <p class="mt-1 text-sm text-gray-500">Get started by creating a new backup configuration.</p>
-      <div class="mt-6">
-        <%= link_to new_backup_path, class: "inline-flex items-center rounded-xl bg-blue-600 px-4 py-2.5 text-sm font-semibold text-white hover:bg-blue-500" do %>
-          <svg class="-ml-0.5 mr-1.5 size-5" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M10.75 4.75a.75.75 0 00-1.5 0v4.5h-4.5a.75.75 0 000 1.5h4.5v4.5a.75.75 0 001.5 0v-4.5h4.5a.75.75 0 000-1.5h-4.5v-4.5z" />
-          </svg>
-          New Backup
+        <% if upcoming %>
+          Next run <%= upcoming.past? ? "is due now" : time_until(upcoming) %>.
         <% end %>
-      </div>
+      </p>
     </div>
+    <%= link_to "New backup", new_backup_path, class: "btn btn-primary" %>
+  </header>
+
+  <section data-controller="filter" class="flex flex-col gap-3">
+    <% if @backups.size > 8 %>
+      <%= render "shared/filter", noun: "backup", count: @backups.size %>
+    <% end %>
+    <%= render "backups/list", backups: @backups, statuses: statuses, sizes: sizes %>
+    <p class="py-6 text-center text-muted" data-filter-target="empty" hidden>No backups match your filter.</p>
+  </section>
+<% else %>
+  <%= render "shared/empty", title: "No backups yet", description: "A backup copies one bucket to another on a schedule. It needs two storages: one to read from and one to write to." do %>
+    <% if Storage.exists? %>
+      <%= link_to "New backup", new_backup_path, class: "btn btn-primary" %>
+    <% else %>
+      <%= link_to "Add a provider", new_provider_path, class: "btn btn-primary" %>
+    <% end %>
   <% end %>
-</div>
+<% end %>

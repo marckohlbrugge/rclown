@@ -2,7 +2,7 @@ class NotifiersController < ApplicationController
   before_action :set_notifier, only: %i[show edit update destroy]
 
   def index
-    @notifiers = Notifier.order(created_at: :desc)
+    @notifiers = Notifier.order(:name)
   end
 
   def show

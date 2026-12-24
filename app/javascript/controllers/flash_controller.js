@@ -1,17 +1,29 @@
 import { Controller } from "@hotwired/stimulus"
 
+// A toast: stays 5 seconds, longer while the pointer or focus is on it.
 export default class extends Controller {
-  static targets = ["message"]
-
-  dismiss() {
-    this.element.remove()
+  connect() {
+    this.element.addEventListener("pointerenter", this.hold)
+    this.element.addEventListener("pointerleave", this.release)
+    this.element.addEventListener("focusin", this.hold)
+    this.element.addEventListener("focusout", this.release)
+    this.release()
   }
 
-  connect() {
-    // Auto-dismiss after 5 seconds
-    setTimeout(() => {
-      this.element.classList.add("opacity-0", "transition-opacity", "duration-300")
-      setTimeout(() => this.dismiss(), 300)
-    }, 5000)
+  disconnect() {
+    this.hold()
+  }
+
+  hold = () => clearTimeout(this.timer)
+
+  release = () => {
+    this.hold()
+    this.timer = setTimeout(() => this.dismiss(), 5000)
+  }
+
+  dismiss() {
+    this.hold()
+    this.element.addEventListener("transitionend", () => this.element.remove(), { once: true })
+    this.element.dataset.leaving = ""
   }
 }

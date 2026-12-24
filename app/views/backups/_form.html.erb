@@ -1,97 +1,54 @@
-<%= form_with model: backup, class: "space-y-6" do |form| %>
-  <% if backup.errors.any? %>
-    <div class="rounded-xl border-2 border-red-200 bg-red-50 p-4">
-      <h3 class="font-medium text-red-800"><%= pluralize(backup.errors.count, "error") %> prohibited this backup from being saved:</h3>
-      <ul class="mt-2 list-disc list-inside text-red-700">
-        <% backup.errors.each do |error| %>
-          <li><%= error.full_message %></li>
-        <% end %>
-      </ul>
+<%= form_with model: backup, class: "flex max-w-xl flex-col gap-7" do |form| %>
+  <%= render "shared/form_errors", record: backup, noun: "backup" %>
+
+  <div class="grid gap-x-6 gap-y-5 sm:grid-cols-2">
+    <div class="flex flex-col gap-5">
+      <%= form.group :source_storage_id, "Source" do %>
+        <%= form.collection_select :source_storage_id, Storage.available_as_source.includes(:provider).order(:bucket_name), :id, ->(storage) { "#{storage.name} (#{storage.provider.name})" }, { include_blank: "Choose a storage" }, { autofocus: true } %>
+      <% end %>
+      <%= form.group :source_path, "Source path", hint: "Optional. A folder inside the bucket." do %>
+        <%= form.text_field :source_path, class: "font-mono", placeholder: "path/in/bucket", autocomplete: "off", spellcheck: false %>
+      <% end %>
+    </div>
+    <div class="flex flex-col gap-5">
+      <%= form.group :destination_storage_id, "Destination" do %>
+        <%= form.collection_select :destination_storage_id, Storage.available_as_destination.includes(:provider).order(:bucket_name), :id, ->(storage) { "#{storage.name} (#{storage.provider.name})" }, { include_blank: "Choose a storage" }, {} %>
+      <% end %>
+      <%= form.group :destination_path, "Destination path", hint: "Optional. A folder inside the bucket." do %>
+        <%= form.text_field :destination_path, class: "font-mono", placeholder: "path/in/bucket", autocomplete: "off", spellcheck: false %>
+      <% end %>
+    </div>
+  </div>
+
+  <%= form.choices "Schedule" do %>
+    <%= form.choice form.radio_button(:schedule, "daily"), "Daily" %>
+    <%= form.choice form.radio_button(:schedule, "weekly"), "Weekly" %>
+  <% end %>
+
+  <%= form.choices "Compare files by" do %>
+    <%= form.choice form.radio_button(:comparison_mode, "default"), "Size and modified time", "rclone’s default." %>
+    <%= form.choice form.radio_button(:comparison_mode, "size_only"), "Size only", "Fastest. Good for a migration." %>
+    <%= form.choice form.radio_button(:comparison_mode, "checksum"), "Checksum", "Compares hashes. Thorough, and slower." %>
+  <% end %>
+
+  <%= form.choices "Verification" do %>
+    <%= form.choice form.check_box(:verify_enabled), "Verify after each sync", "Counts the objects on both sides and fails the run when they differ too much." %>
+    <div class="flex flex-col gap-1.5 pt-2 pl-7.5 sm:pl-6.5">
+      <%= form.label :verify_tolerance_percent, "Tolerance" %>
+      <div class="flex items-center gap-2">
+        <%= form.number_field :verify_tolerance_percent, step: 0.01, min: 0, max: 100, inputmode: "decimal", class: "mono w-24" %>
+        <span class="text-muted">%</span>
+      </div>
+      <%= form.hint "A bucket that is written to during the sync needs some room. 0 asks for an exact match." %>
     </div>
   <% end %>
 
-  <div class="flex items-start gap-4">
-    <div class="flex-1 space-y-4">
-      <div>
-        <%= form.label :source_storage_id, "Source", class: "block text-sm font-semibold text-gray-700 mb-2" %>
-        <%= form.collection_select :source_storage_id, Storage.available_as_source.includes(:provider).order(:bucket_name), :id, ->(s) { "#{s.name} (#{s.provider.name})" }, { include_blank: "Select source" }, { autofocus: true } %>
-      </div>
-      <div>
-        <%= form.label :source_path, "Source Path", class: "block text-sm font-semibold text-gray-700 mb-2" %>
-        <%= form.text_field :source_path, class: "font-mono", placeholder: "path/within/bucket" %>
-        <p class="mt-1 text-xs text-gray-500">Optional path within the bucket</p>
-      </div>
-    </div>
+  <%= form.choices "Status" do %>
+    <%= form.choice form.check_box(:enabled), "Enabled", "Runs on its schedule. A disabled backup only runs when you start it." %>
+  <% end %>
 
-    <div class="flex items-center pt-7 text-gray-400">
-      <svg class="size-6" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 4.5 21 12m0 0-7.5 7.5M21 12H3" />
-      </svg>
-    </div>
-
-    <div class="flex-1 space-y-4">
-      <div>
-        <%= form.label :destination_storage_id, "Destination", class: "block text-sm font-semibold text-gray-700 mb-2" %>
-        <%= form.collection_select :destination_storage_id, Storage.available_as_destination.includes(:provider).order(:bucket_name), :id, ->(s) { "#{s.name} (#{s.provider.name})" }, { include_blank: "Select destination" }, {} %>
-      </div>
-      <div>
-        <%= form.label :destination_path, "Destination Path", class: "block text-sm font-semibold text-gray-700 mb-2" %>
-        <%= form.text_field :destination_path, class: "font-mono", placeholder: "path/within/bucket" %>
-        <p class="mt-1 text-xs text-gray-500">Optional path within the bucket</p>
-      </div>
-    </div>
-  </div>
-
-  <div>
-    <%= form.label :schedule, class: "block text-sm font-semibold text-gray-700 mb-2" %>
-    <div class="flex gap-3">
-      <% Backup.schedules.keys.each do |schedule| %>
-        <div class="flex-1">
-          <%= form.radio_button :schedule, schedule, class: "sr-only peer" %>
-          <%= form.label :schedule, value: schedule, class: "flex items-center justify-center px-4 py-3 border-2 rounded-xl cursor-pointer transition-colors border-gray-200 hover:border-gray-300 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:hover:border-blue-400" do %>
-            <span class="text-sm font-medium text-gray-700"><%= schedule.capitalize %></span>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-  </div>
-
-  <div>
-    <%= form.label :comparison_mode, "Comparison Mode", class: "block text-sm font-semibold text-gray-700 mb-2" %>
-    <div class="flex gap-3">
-      <% { default: "Default", size_only: "Size Only", checksum: "Checksum" }.each do |mode, label| %>
-        <div class="flex-1">
-          <%= form.radio_button :comparison_mode, mode, class: "sr-only peer" %>
-          <%= form.label :comparison_mode, value: mode, class: "flex items-center justify-center px-4 py-3 border-2 rounded-xl cursor-pointer transition-colors border-gray-200 hover:border-gray-300 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:hover:border-blue-400" do %>
-            <span class="text-sm font-medium text-gray-700"><%= label %></span>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-    <p class="mt-2 text-xs text-gray-500">Default: size + modification time. Size Only: compare sizes only (good for migration). Checksum: compare by hash (thorough but slower).</p>
-  </div>
-
-  <div class="space-y-4">
-    <p class="text-sm font-semibold text-gray-700">Verification</p>
-    <div class="flex items-center gap-x-3">
-      <%= form.check_box :verify_enabled, class: "size-5 rounded-lg border-2 border-gray-300 text-blue-600 focus:ring-blue-500" %>
-      <%= form.label :verify_enabled, "Verify after sync", class: "text-sm text-gray-700" %>
-    </div>
-    <div class="flex items-center gap-2">
-      <%= form.label :verify_tolerance_percent, "Tolerance:", class: "text-sm text-gray-700" %>
-      <%= form.number_field :verify_tolerance_percent, step: 0.01, min: 0, max: 100, class: "w-24" %>
-      <span class="text-sm text-gray-600">%</span>
-    </div>
-    <p class="text-xs text-gray-500">Compares object counts after sync. Tolerance allows for small differences due to continuous writes. Set to 0 for exact match, or disable verification entirely for busy buckets.</p>
-  </div>
-
-  <div class="flex items-center gap-x-3">
-    <%= form.check_box :enabled, class: "size-5 rounded-lg border-2 border-gray-300 text-blue-600 focus:ring-blue-500" %>
-    <%= form.label :enabled, "Enabled", class: "text-sm font-semibold text-gray-700" %>
-  </div>
-
-  <div class="flex items-center justify-end gap-x-4 border-t border-gray-200 pt-6">
-    <%= link_to "Cancel", backup.persisted? ? backup : backups_path, class: "px-4 py-3 text-sm font-semibold text-gray-600 hover:text-gray-900" %>
-    <%= form.submit backup.persisted? ? "Update Backup" : "Create Backup", class: "rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-500 cursor-pointer" %>
+  <div class="flex items-center gap-2 pt-1">
+    <%= form.submit backup.persisted? ? "Save changes" : "Create backup", class: "btn btn-primary" %>
+    <%= link_to "Cancel", backup.persisted? ? backup : backups_path, class: "btn btn-ghost" %>
   </div>
 <% end %>

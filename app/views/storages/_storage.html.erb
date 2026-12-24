@@ -1,37 +1,19 @@
-<li id="<%= dom_id(storage) %>" class="first:rounded-t-2xl last:rounded-b-2xl" data-filter-target="item" data-filter-text="<%= storage.name %> <%= storage.bucket_name %> <%= storage.provider.name %>">
-  <%= link_to storage, class: "flex justify-between gap-x-6 px-4 py-5 hover:bg-gray-50 rounded-[inherit] sm:px-6" do %>
-    <div class="flex min-w-0 gap-x-4">
-      <div class="flex size-12 shrink-0 items-center justify-center rounded-xl border-2 border-gray-200 bg-white">
-        <%= render "providers/icon", provider: storage.provider, size_class: "size-6" %>
-      </div>
-      <div class="min-w-0 flex-auto">
-        <p class="text-base font-semibold text-gray-900">
-          <%= storage.name %>
-        </p>
-        <p class="mt-1 text-sm text-gray-600 font-mono">
-          <%= storage.bucket_name %>
-        </p>
-      </div>
-    </div>
-    <div class="flex shrink-0 items-center gap-x-4">
-      <div class="hidden sm:flex sm:flex-col sm:items-end gap-1">
-        <% if storage.usage_type_source_only? %>
-          <span class="inline-flex items-center rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-700">Source only</span>
-        <% elsif storage.usage_type_destination_only? %>
-          <span class="inline-flex items-center rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-700">Destination only</span>
-        <% end %>
-        <% if storage.in_use? %>
-          <span class="inline-flex items-center gap-1 rounded-lg bg-green-100 px-2.5 py-1 text-sm font-medium text-green-700">
-            <svg class="size-4" viewBox="0 0 20 20" fill="currentColor">
-              <path fill-rule="evenodd" d="M16.704 4.153a.75.75 0 01.143 1.052l-8 10.5a.75.75 0 01-1.127.075l-4.5-4.5a.75.75 0 011.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 011.05-.143z" clip-rule="evenodd" />
-            </svg>
-            In use
-          </span>
-        <% end %>
-      </div>
-      <svg class="size-5 flex-none text-gray-400" viewBox="0 0 20 20" fill="currentColor">
-        <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.168 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" />
-      </svg>
-    </div>
+<% backups = storage.source_backups.size + storage.destination_backups.size %>
+<li id="<%= dom_id(storage) %>" class="record" data-filter-target="item" data-filter-text="<%= storage.name %> <%= storage.bucket_name %> <%= storage.provider.name %>">
+  <div class="flex min-w-0 items-start gap-2.5 max-md:col-span-full">
+    <% if provider_column %>
+      <span class="flex h-lh items-center"><%= render "providers/icon", provider: storage.provider %></span>
+    <% end %>
+    <p class="min-w-0 wrap-break-word">
+      <%= link_to storage.name, storage, class: "row-link #{"mono" if storage.display_name.blank?}" %>
+      <% if storage.display_name.present? %>
+        <span class="mono pl-1.5 text-muted"><%= storage.bucket_name %></span>
+      <% end %>
+    </p>
+  </div>
+  <% if provider_column %>
+    <p class="truncate"><%= storage.provider.name %></p>
   <% end %>
+  <p class="<%= "max-md:hidden" if provider_column %>"><%= storage.usage_type ? storage.usage_type.humanize : tag.span("Either", class: "text-faint") %></p>
+  <p class="text-right tabular-nums"><%= backups.zero? ? tag.span("Unused", class: "text-faint") : pluralize(backups, "backup") %></p>
 </li>

@@ -1,7 +1,11 @@
-<% page_header "Edit Storage" %>
+<% page_header "Edit storage", crumbs: { "Storages" => storages_path, @storage.name => @storage } %>
 
-<div class="bg-white rounded-2xl border-2 border-gray-200">
-  <div class="px-4 py-6 sm:px-6">
-    <%= render "form", storage: @storage %>
-  </div>
-</div>
+<%= render "form", storage: @storage %>
+
+<% if @storage.in_use? %>
+  <%= render "shared/danger", title: "Delete this storage", description: "It’s used by #{pluralize(@storage.backups.count, "backup")}. Delete or repoint those first." %>
+<% else %>
+  <%= render "shared/danger", title: "Delete this storage", description: "Removes it from Rclown. The bucket and its files stay at the provider." do %>
+    <%= button_to "Delete storage", @storage, method: :delete, class: "btn btn-danger", data: { turbo_confirm: "Delete this storage?" } %>
+  <% end %>
+<% end %>

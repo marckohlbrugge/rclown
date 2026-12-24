@@ -1,13 +1,19 @@
 class SystemHealth
+  # macOS only. On Linux, see load_average.
   def cpu_usage
-    if macos?
-      output = `top -l 1 -n 0 | grep "CPU usage" 2>/dev/null`.strip
-      match = output.match(/(\d+\.\d+)% user/)
-      match ? match[1].to_f : nil
-    else
-      output = `cat /proc/loadavg 2>/dev/null`.strip
-      output.split.first&.to_f
-    end
+    return nil unless macos?
+
+    output = `top -l 1 -n 0 | grep "CPU usage" 2>/dev/null`.strip
+    output[/(\d+\.\d+)% user/, 1]&.to_f
+  rescue
+    nil
+  end
+
+  # Linux only: the one-minute load average.
+  def load_average
+    return nil if macos?
+
+    `cat /proc/loadavg 2>/dev/null`.split.first&.to_f
   rescue
     nil
   end

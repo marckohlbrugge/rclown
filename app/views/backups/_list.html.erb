@@ -1,0 +1,15 @@
+<%# Backups as rows, each with its last 30 days. Pass statuses and sizes when the page has them already. %>
+<% statuses = local_assigns[:statuses] || backups.index_with(&:status) %>
+<% sizes = local_assigns[:sizes] || backups.index_with(&:latest_size) %>
+<ul role="list" class="records grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,1fr)_auto_auto_auto] lg:grid-cols-[minmax(0,1fr)_auto_auto_auto_auto]">
+  <li aria-hidden="true" class="records-head">
+    <span class="pl-6.5">Backup</span>
+    <span>Last 30 days</span>
+    <span class="text-right">Size</span>
+    <span class="text-right">Last run</span>
+    <span class="text-right max-lg:hidden">Next run</span>
+  </li>
+  <% backups.each do |backup| %>
+    <%= render "backups/backup", backup: backup, status: statuses[backup], size: sizes[backup] %>
+  <% end %>
+</ul>

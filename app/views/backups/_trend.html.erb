@@ -1,0 +1,12 @@
+<div class="flex flex-col gap-3 border-t pt-4">
+  <dl class="flex items-baseline justify-between gap-4">
+    <dt class="truncate text-muted"><%= title %></dt>
+    <dd class="mono text-lg font-medium text-ink"><%= points.last.third.split(": ").last %></dd>
+  </dl>
+  <%= render "backups/sparkline", points: points, label: "#{title} over the last #{pluralize(points.size, "run")}, from #{range.first} to #{range.last}" %>
+  <p class="mono flex justify-between text-muted">
+    <span><%= points.first.first.strftime("%b %-d") %></span>
+    <span><%= range.first %> to <%= range.last %></span>
+    <span><%= points.last.first.strftime("%b %-d") %></span>
+  </p>
+</div>

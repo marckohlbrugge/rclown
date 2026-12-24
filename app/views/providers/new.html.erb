@@ -1,7 +1,3 @@
-<% page_header "New Provider" %>
+<% page_header "New provider", crumbs: { "Providers" => providers_path } %>
 
-<div class="bg-white rounded-2xl border-2 border-gray-200">
-  <div class="px-4 py-6 sm:px-6">
-    <%= render "form", provider: @provider %>
-  </div>
-</div>
+<%= render "form", provider: @provider %>

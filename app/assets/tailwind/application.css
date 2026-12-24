@@ -1,2 +1,285 @@
 @import "tailwindcss";
-@plugin "@tailwindcss/forms";
+
+/*
+  Neutral gray: Tailwind's default leans blue, which tints the whole dark mode.
+  https://tailwindcss.com/docs/colors#default-color-palette-reference
+*/
+@theme {
+  --color-gray-50: oklch(0.985 0 0);
+  --color-gray-100: oklch(0.97 0 0);
+  --color-gray-200: oklch(0.922 0 0);
+  --color-gray-300: oklch(0.87 0 0);
+  --color-gray-400: oklch(0.708 0 0);
+  --color-gray-500: oklch(0.556 0 0);
+  --color-gray-600: oklch(0.439 0 0);
+  --color-gray-700: oklch(0.371 0 0);
+  --color-gray-800: oklch(0.269 0 0);
+  --color-gray-900: oklch(0.205 0 0);
+  --color-gray-950: oklch(0.165 0 0);
+}
+
+/*
+  The palette. Views use these names (bg-page, text-muted, border-line,
+  fill-success) and never a dark: pair of their own, so the dark theme is
+  this one block. It follows the system setting.
+*/
+:root {
+  color-scheme: light dark;
+
+  --page: #fff;
+  --well: oklch(0.972 0 0);
+  --raised: #fff;
+
+  --ink: oklch(0.205 0 0);
+  --subtle: oklch(0.42 0 0);
+  --muted: oklch(0.52 0 0);
+  --faint: oklch(0.708 0 0);
+
+  --line: oklch(0 0 0 / 0.09);
+  --line-strong: oklch(0 0 0 / 0.17);
+  --fill: oklch(0 0 0 / 0.05);
+  --fill-hover: oklch(0 0 0 / 0.09);
+  --hover: oklch(0 0 0 / 0.035);
+
+  --primary: oklch(0.205 0 0);
+  --primary-hover: oklch(0.34 0 0);
+  --on-primary: #fff;
+
+  /* Color means state, nowhere else. */
+  --success: oklch(0.64 0.17 150);
+  --failed: oklch(0.577 0.245 27.325);
+  --running: oklch(0.546 0.245 262.881);
+
+  /*
+    The history's own colors. A good day is quieter than the status green, so a bad day is what
+    you see. Checked for color-blind separation on both surfaces; recheck when changing one.
+  */
+  --tick-success: oklch(0.74 0.15 152);
+  --tick-cancelled: oklch(0.52 0 0);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --page: oklch(0.2 0 0);
+    --well: oklch(0.235 0 0);
+    --raised: oklch(0.27 0 0);
+
+    --ink: oklch(0.96 0 0);
+    --subtle: oklch(0.8 0 0);
+    --muted: oklch(0.67 0 0);
+    --faint: oklch(0.46 0 0);
+
+    --line: oklch(1 0 0 / 0.1);
+    --line-strong: oklch(1 0 0 / 0.2);
+    --fill: oklch(1 0 0 / 0.08);
+    --fill-hover: oklch(1 0 0 / 0.13);
+    --hover: oklch(1 0 0 / 0.05);
+
+    --primary: oklch(0.96 0 0);
+    --primary-hover: oklch(0.86 0 0);
+    --on-primary: oklch(0.205 0 0);
+
+    --success: oklch(0.76 0.19 150);
+    --failed: oklch(0.704 0.191 22.216);
+    --running: oklch(0.707 0.165 254.624);
+
+    --tick-success: oklch(0.5 0.13 152);
+    --tick-cancelled: oklch(0.72 0 0);
+  }
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-well: var(--well);
+  --color-raised: var(--raised);
+  --color-ink: var(--ink);
+  --color-subtle: var(--subtle);
+  --color-muted: var(--muted);
+  --color-faint: var(--faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fill: var(--fill);
+  --color-fill-hover: var(--fill-hover);
+  --color-hover: var(--hover);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-success: var(--success);
+  --color-failed: var(--failed);
+  --color-running: var(--running);
+}
+
+@layer base {
+  *,
+  ::after,
+  ::before,
+  ::backdrop,
+  ::file-selector-button {
+    border-color: var(--line);
+  }
+
+  html {
+    -webkit-tap-highlight-color: transparent;
+    font-synthesis: none;
+  }
+
+  /* Turbo's stream sources are invisible, but would still take a gap in a flex or grid parent. */
+  turbo-cable-stream-source {
+    display: none;
+  }
+
+  /* Rails wraps a field that failed validation in this. */
+  .field_with_errors {
+    display: contents;
+  }
+
+  .field_with_errors :is(input, select, textarea) {
+    border-color: var(--failed);
+  }
+}
+
+/*
+  Machine facts: bucket names, paths, sizes, durations, exit codes. A touch
+  smaller than the sans beside it, so the two sit level.
+*/
+@utility mono {
+  font-family: var(--font-mono);
+  font-size: 0.925em;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* Two button sizes: btn in bars and forms, btn-icon for one icon. */
+@utility btn {
+  @apply inline-flex h-8 cursor-pointer items-center justify-center gap-1.5 rounded-md px-3 text-sm font-medium whitespace-nowrap select-none focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-500 active:scale-[0.97] pointer-coarse:h-10 pointer-coarse:px-4 pointer-coarse:text-base;
+  transition: scale 150ms ease-out;
+}
+
+@utility btn-primary {
+  @apply bg-primary text-on-primary hover:bg-primary-hover;
+}
+
+@utility btn-secondary {
+  @apply bg-fill text-ink hover:bg-fill-hover;
+}
+
+@utility btn-ghost {
+  @apply text-subtle hover:bg-hover hover:text-ink;
+}
+
+@utility btn-danger {
+  @apply bg-fill text-failed hover:bg-fill-hover;
+}
+
+@utility btn-icon {
+  @apply relative inline-grid size-8 shrink-0 cursor-pointer place-items-center rounded-md text-muted hover:bg-hover hover:text-ink focus-visible:outline-2 focus-visible:outline-blue-500;
+}
+
+@utility field {
+  @apply block w-full rounded-md border border-line-strong bg-page px-3 py-2 text-base text-ink placeholder:text-faint focus:outline-2 focus:-outline-offset-1 focus:outline-blue-500 pointer-fine:py-1.5 pointer-fine:text-sm dark:bg-white/5;
+}
+
+/* A fact about a record: its kind, its mode. */
+@utility badge {
+  @apply inline-flex items-center gap-1 rounded border px-1.5 py-0.5 text-xs font-medium whitespace-nowrap text-subtle;
+}
+
+/* A link in running text or a list. Chrome links (nav, buttons) don't underline. */
+@utility link {
+  @apply underline decoration-line-strong underline-offset-[0.2em] hover:decoration-current;
+  text-decoration-thickness: 0.09em;
+}
+
+/*
+  A list read as a table: the rows share the list's columns (subgrid), each
+  is one link, and below md they stack.
+*/
+@utility records {
+  @apply -mx-2 grid gap-x-8;
+}
+
+@utility records-head {
+  @apply col-span-full grid grid-cols-subgrid border-b px-2 pb-2 text-muted max-md:hidden;
+}
+
+@utility record {
+  @apply relative col-span-full grid grid-cols-subgrid items-center gap-y-1.5 rounded-md px-2 py-3 text-subtle hover:bg-hover has-focus-visible:outline-2 has-focus-visible:outline-blue-500 md:py-2.5;
+}
+
+@utility row-link {
+  @apply font-medium text-ink outline-none after:absolute after:inset-0;
+}
+
+/* Label and value pairs, as a dl of dt and dd. */
+@utility facts {
+  @apply grid grid-cols-[max-content_minmax(0,1fr)] items-baseline gap-x-6 gap-y-2.5;
+
+  & > dt {
+    color: var(--muted);
+  }
+
+  & > dd {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+}
+
+/*
+  The run history: one tick a day, read like a status page. Success recedes,
+  a failure is the only strong color, a day without a run is a stub.
+*/
+@utility tick {
+  @apply block w-1.5 rounded-[1px] bg-line-strong;
+  height: 30%;
+}
+
+@utility tick-success {
+  background-color: var(--tick-success);
+  height: 100%;
+}
+
+@utility tick-failed {
+  @apply bg-failed;
+  height: 100%;
+}
+
+@utility tick-running {
+  @apply bg-running;
+  height: 100%;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: tick-pulse 1.6s ease-in-out infinite;
+  }
+}
+
+@utility tick-cancelled {
+  background-color: var(--tick-cancelled);
+  height: 100%;
+}
+
+@keyframes tick-pulse {
+  50% {
+    opacity: 0.45;
+  }
+}
+
+/* The toast: in from below, out by fading. Reduced motion keeps the fade. */
+@utility toast {
+  transition:
+    opacity 200ms ease-out,
+    translate 200ms cubic-bezier(0.32, 0.72, 0, 1);
+
+  @starting-style {
+    opacity: 0;
+    translate: 0 0.5rem;
+  }
+
+  &[data-leaving] {
+    opacity: 0;
+    transition-duration: 150ms;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    translate: none;
+  }
+}
