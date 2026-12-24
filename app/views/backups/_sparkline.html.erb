@@ -1,49 +1,26 @@
-<% values = data.compact %>
-<% if values.any? %>
-  <%
-    width = 400
-    height = 80
-    padding = 4
+<%# One series over time, stretched to its container. Points are [time, value, label]. %>
+<%
+  width, height, inset = 400, 56, 5
+  values = points.map(&:second)
+  low, high = values.minmax
+  span = [ high - low, 1 ].max
+  step = (width - 2 * inset).to_f / [ points.size - 1, 1 ].max
+  coords = values.each_with_index.map do |value, index|
+    [ (inset + index * step).round(2), (height - inset - (value - low).to_f / span * (height - 2 * inset)).round(2) ]
+  end
+%>
+<svg viewBox="0 0 <%= width %> <%= height %>" preserveAspectRatio="none" role="img" aria-label="<%= label %>" class="h-14 w-full overflow-visible">
+  <polyline points="<%= coords.map { |x, y| "#{x},#{y}" }.join(" ") %>" fill="none" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" class="stroke-subtle" />
+  <% last_x, last_y = coords.last %>
+  <line x1="<%= last_x %>" y1="<%= last_y %>" x2="<%= last_x %>" y2="<%= last_y %>" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke" class="stroke-ink" />
 
-    min_val = values.min
-    max_val = values.max
-    range = max_val - min_val
-    range = 1 if range == 0
-
-    coords = values.each_with_index.map do |val, i|
-      x = padding + (i.to_f / [ values.size - 1, 1 ].max) * (width - 2 * padding)
-      y = height - padding - ((val - min_val).to_f / range) * (height - 2 * padding)
-      [ x.round(2), y.round(2) ]
-    end
-
-    points = coords.map { |x, y| "#{x},#{y}" }.join(" ")
-    area_points = "#{padding},#{height - padding} #{points} #{width - padding},#{height - padding}"
-  %>
-  <svg viewBox="0 0 <%= width %> <%= height %>" class="w-full h-20" preserveAspectRatio="none">
-    <%# Gradient fill under the line %>
-    <defs>
-      <linearGradient id="gradient-<%= color.delete('#') %>" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="<%= color %>" stop-opacity="0.2"/>
-        <stop offset="100%" stop-color="<%= color %>" stop-opacity="0.02"/>
-      </linearGradient>
-    </defs>
-
-    <%# Area fill %>
-    <polygon points="<%= area_points %>" fill="url(#gradient-<%= color.delete('#') %>)"/>
-
-    <%# Line %>
-    <polyline
-      points="<%= points %>"
-      fill="none"
-      stroke="<%= color %>"
-      stroke-width="2"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-    />
-
-    <%# Data points %>
-    <% coords.each do |x, y| %>
-      <circle cx="<%= x %>" cy="<%= y %>" r="3" fill="<%= color %>" opacity="0.8"/>
-    <% end %>
-  </svg>
-<% end %>
+  <%# One band per point: hovering it marks the point and names it. %>
+  <% coords.each_with_index do |(x, y), index| %>
+    <g class="group">
+      <title><%= points[index].third %></title>
+      <rect x="<%= (x - step / 2).round(2) %>" y="0" width="<%= step.round(2) %>" height="<%= height %>" class="fill-transparent" />
+      <line x1="<%= x %>" y1="0" x2="<%= x %>" y2="<%= height %>" vector-effect="non-scaling-stroke" class="stroke-line-strong opacity-0 group-hover:opacity-100" />
+      <line x1="<%= x %>" y1="<%= y %>" x2="<%= x %>" y2="<%= y %>" stroke-width="7" stroke-linecap="round" vector-effect="non-scaling-stroke" class="stroke-ink opacity-0 group-hover:opacity-100" />
+    </g>
+  <% end %>
+</svg>

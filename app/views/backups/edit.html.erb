@@ -1,11 +1,7 @@
-<% page_header "Edit Backup" %>
+<% page_header "Edit backup", crumbs: { "Backups" => backups_path, backup_name(@backup) => @backup } %>
 
-<div class="bg-white rounded-2xl border-2 border-gray-200">
-  <div class="px-4 py-6 sm:px-6">
-    <%= render "form", backup: @backup %>
-  </div>
-</div>
+<%= render "form", backup: @backup %>
 
-<div class="mt-6">
-  <%= button_to "Delete Backup", @backup, method: :delete, class: "text-sm text-red-600 hover:text-red-500", data: { turbo_confirm: "Are you sure? This will delete all backup history." } %>
-</div>
+<%= render "shared/danger", title: "Delete this backup", description: "Removes its schedule and run history. Files already copied stay in the destination." do %>
+  <%= button_to "Delete backup", @backup, method: :delete, class: "btn btn-danger", data: { turbo_confirm: "Delete this backup and its run history?" } %>
+<% end %>

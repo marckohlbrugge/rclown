@@ -1,3 +1,11 @@
-<svg width="512" height="512" xmlns="http://www.w3.org/2000/svg">
-  <circle cx="256" cy="256" r="256" fill="red"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="nose" cx="36%" cy="30%" r="78%">
+      <stop offset="0" stop-color="#ff6b5c"/>
+      <stop offset="0.45" stop-color="#ee2b20"/>
+      <stop offset="1" stop-color="#b3140d"/>
+    </radialGradient>
+  </defs>
+  <circle cx="256" cy="256" r="240" fill="url(#nose)"/>
+  <ellipse cx="184" cy="160" rx="62" ry="40" fill="#fff" fill-opacity="0.5" transform="rotate(-32 184 160)"/>
 </svg>

@@ -1,7 +1,3 @@
-<% page_header "New Notifier" %>
+<% page_header "New notifier", crumbs: { "Notifiers" => notifiers_path } %>
 
-<div class="bg-white rounded-2xl border-2 border-gray-200">
-  <div class="px-4 py-6 sm:px-6">
-    <%= render "form", notifier: @notifier %>
-  </div>
-</div>
+<%= render "form", notifier: @notifier %>

@@ -1,0 +1,12 @@
+<%# Replaced by its own result: success is nil before the first try. %>
+<div id="<%= dom_id(notifier, :test) %>" class="flex flex-wrap items-center gap-x-4 gap-y-2">
+  <%= button_to local_assigns[:success].nil? ? "Send a test" : "Send another", notifier_test_path(notifier), class: "btn btn-secondary" %>
+  <% if local_assigns[:success] %>
+    <p role="status" class="flex items-center gap-1.5"><%= icon "check-circle", "fill-success" %> Test sent.</p>
+  <% elsif local_assigns[:success] == false %>
+    <p role="alert" class="flex min-w-0 items-start gap-1.5">
+      <span class="flex h-lh items-center"><%= icon "exclamation-circle", "fill-failed" %></span>
+      <span class="min-w-0 wrap-break-word">The test failed: <span class="mono"><%= message.truncate(200) %></span></span>
+    </p>
+  <% end %>
+</div>

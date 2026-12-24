@@ -1,7 +1,3 @@
-<% page_header "New Backup" %>
+<% page_header "New backup", crumbs: { "Backups" => backups_path } %>
 
-<div class="bg-white rounded-2xl border-2 border-gray-200">
-  <div class="px-4 py-6 sm:px-6">
-    <%= render "form", backup: @backup %>
-  </div>
-</div>
+<%= render "form", backup: @backup %>

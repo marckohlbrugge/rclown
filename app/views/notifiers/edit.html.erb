@@ -1,7 +1,7 @@
-<% page_header "Edit Notifier" %>
+<% page_header "Edit notifier", crumbs: { "Notifiers" => notifiers_path, @notifier.name => notifier_path(@notifier) } %>
 
-<div class="bg-white rounded-2xl border-2 border-gray-200">
-  <div class="px-4 py-6 sm:px-6">
-    <%= render "form", notifier: @notifier %>
-  </div>
-</div>
+<%= render "form", notifier: @notifier %>
+
+<%= render "shared/danger", title: "Delete this notifier", description: "It stops sending right away. Nothing else changes." do %>
+  <%= button_to "Delete notifier", notifier_path(@notifier), method: :delete, class: "btn btn-danger", data: { turbo_confirm: "Delete this notifier?" } %>
+<% end %>

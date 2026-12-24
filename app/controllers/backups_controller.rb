@@ -2,8 +2,8 @@ class BackupsController < ApplicationController
   before_action :set_backup, only: %i[show edit update destroy]
 
   def index
-    @backups = Backup.includes(source_storage: :provider, destination_storage: :provider)
-                     .order(created_at: :desc)
+    @backups = Backup.includes(:recent_runs, source_storage: :provider, destination_storage: :provider)
+                     .sort_by { |backup| backup.source_storage.name.downcase }
   end
 
   def show

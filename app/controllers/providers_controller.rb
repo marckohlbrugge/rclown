@@ -2,7 +2,7 @@ class ProvidersController < ApplicationController
   before_action :set_provider, only: %i[show edit update destroy]
 
   def index
-    @providers = Provider.order(created_at: :desc)
+    @providers = Provider.includes(:storages).order(:name)
   end
 
   def show

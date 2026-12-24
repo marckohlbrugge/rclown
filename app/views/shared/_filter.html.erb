@@ -1,0 +1,9 @@
+<%# Inside data-controller="filter". Rows are its item targets, with data-filter-text. %>
+<div class="flex items-center justify-between gap-4">
+  <label class="relative w-full sm:w-64">
+    <span class="sr-only">Filter <%= noun.pluralize %></span>
+    <span class="pointer-events-none absolute inset-y-0 left-2.5 flex items-center"><%= icon "magnifying-glass", "fill-faint" %></span>
+    <input type="search" name="filter" autocomplete="off" spellcheck="false" placeholder="Filter <%= noun.pluralize %>…" data-filter-target="input" data-action="input->filter#filter" class="field pl-8">
+  </label>
+  <p class="whitespace-nowrap text-muted tabular-nums max-sm:hidden" data-filter-target="count" data-noun="<%= noun %>"><%= pluralize(count, noun) %></p>
+</div>

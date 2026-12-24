@@ -96,6 +96,41 @@ class BackupTest < ActiveSupport::TestCase
     assert last.completed?
   end
 
+  test "status is running while a run is in flight" do
+    assert_equal "running", @backup.status
+  end
+
+  test "status is how the last run ended" do
+    @backup.runs.running.update_all(status: "cancelled", finished_at: 3.hours.ago)
+
+    assert_equal "success", @backup.status
+  end
+
+  test "status ignores dry runs" do
+    assert_equal "pending", backups(:weekly_backup).status
+  end
+
+  test "status of a disabled backup is disabled" do
+    assert_equal "disabled", backups(:disabled_backup).status
+  end
+
+  test "daily_runs covers the last 30 days, oldest first" do
+    days = @backup.daily_runs
+
+    assert_equal 30, days.size
+    assert_equal [ 29.days.ago.to_date, Date.current ], [ days.first.first, days.last.first ]
+  end
+
+  test "daily_runs puts each run on the day it was created, without dry runs" do
+    @backup.runs.create!(status: :failed, created_at: 3.days.ago)
+    @backup.runs.create!(status: :success, created_at: 3.days.ago, dry_run: true)
+    @backup.runs.create!(status: :success, created_at: 40.days.ago)
+
+    runs = @backup.daily_runs.to_h.fetch(3.days.ago.to_date)
+
+    assert_equal %w[failed], runs.map(&:status)
+  end
+
   # Storage usage type compatibility tests
   test "rejects destination-only storage as source" do
     backup = Backup.new(

@@ -1,0 +1,16 @@
+<%#
+  One tick a day. A tick opens that day's last run; the runs list is the keyboard's and the touch screen's way in.
+  wide: the strip takes the full width and is taller, for the backup's own page.
+%>
+<% days = backup.daily_runs %>
+<% wide = local_assigns[:wide] %>
+<div role="img" aria-label="<%= history_summary(days) %>" class="relative flex <%= wide ? "h-6" : "h-4" %> items-end gap-0.5">
+  <% days.each do |day, runs| %>
+    <% tick = "#{day_tick(runs)} #{wide ? "flex-1" : "max-md:flex-1"}" %>
+    <% if runs.any? %>
+      <%= link_to "", backup_run_path(backup, runs.last), title: day_title(day, runs), tabindex: -1, class: "#{tick} hover:opacity-70 pointer-coarse:pointer-events-none" %>
+    <% else %>
+      <span title="<%= day_title(day, runs) %>" class="<%= tick %>"></span>
+    <% end %>
+  <% end %>
+</div>

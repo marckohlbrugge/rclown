@@ -1,25 +1,16 @@
-<div class="bg-white rounded-2xl border-2 border-gray-200">
-  <div class="px-4 py-6 sm:px-6 flex items-center justify-between">
-    <h3 class="text-base font-semibold text-gray-900">Logs</h3>
+<section class="flex min-w-0 flex-col gap-3">
+  <div class="flex items-center justify-between gap-4">
+    <h2 class="font-semibold">Log</h2>
     <% if run.running? %>
-      <span class="inline-flex items-center gap-1 text-xs text-gray-500">
-        <span class="relative flex size-2">
-          <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
-          <span class="relative inline-flex rounded-full size-2 bg-blue-500"></span>
-        </span>
+      <p class="flex items-center gap-2 text-muted">
+        <span class="size-1.5 rounded-full bg-running motion-safe:animate-pulse" aria-hidden="true"></span>
         Live
-      </span>
+      </p>
     <% end %>
   </div>
-  <div class="border-t border-gray-100">
-    <% if run.has_log? %>
-      <div class="p-4 sm:p-6">
-        <pre data-controller="autoscroll" class="max-h-96 overflow-auto rounded-md bg-gray-900 p-4 text-xs text-gray-100 font-mono whitespace-pre-wrap"><%= run.raw_log %></pre>
-      </div>
-    <% else %>
-      <div class="px-4 py-8 text-center text-sm text-gray-500">
-        No logs available yet.
-      </div>
-    <% end %>
-  </div>
-</div>
+  <% if run.has_log? %>
+    <pre data-controller="autoscroll" tabindex="0" aria-label="Log" class="max-h-[70dvh] overflow-auto rounded-lg bg-well p-4 font-mono text-xs/5 wrap-break-word whitespace-pre-wrap text-subtle [tab-size:4] focus-visible:outline-2 focus-visible:outline-blue-500"><%= highlighted_log(run.raw_log) %></pre>
+  <% else %>
+    <p class="text-muted"><%= run.running? || run.pending? ? "Waiting for rclone’s first lines." : "This run left no log." %></p>
+  <% end %>
+</section>

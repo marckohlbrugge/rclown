@@ -1,7 +1,3 @@
-<% page_header "New Storage" %>
+<% page_header "New storage", crumbs: { "Storages" => storages_path } %>
 
-<div class="bg-white rounded-2xl border-2 border-gray-200">
-  <div class="px-4 py-6 sm:px-6">
-    <%= render "form", storage: @storage %>
-  </div>
-</div>
+<%= render "form", storage: @storage %>

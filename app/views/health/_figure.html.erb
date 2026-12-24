@@ -1,0 +1,7 @@
+<div class="flex flex-col gap-0.5 border-t pt-3">
+  <dt class="text-muted"><%= label %></dt>
+  <dd class="mono text-xl font-medium text-ink"><%= value || "—" %></dd>
+  <% if local_assigns[:detail] %>
+    <dd class="mono text-muted"><%= detail %></dd>
+  <% end %>
+</div>

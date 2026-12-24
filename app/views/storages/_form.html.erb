@@ -1,48 +1,26 @@
-<%= form_with model: storage, class: "space-y-6" do |form| %>
-  <% if storage.errors.any? %>
-    <div class="rounded-xl border-2 border-red-200 bg-red-50 p-4">
-      <h3 class="font-medium text-red-800"><%= pluralize(storage.errors.count, "error") %> prohibited this storage from being saved:</h3>
-      <ul class="mt-2 list-disc list-inside text-red-700">
-        <% storage.errors.each do |error| %>
-          <li><%= error.full_message %></li>
-        <% end %>
-      </ul>
-    </div>
+<%= form_with model: storage, class: "flex max-w-xl flex-col gap-7" do |form| %>
+  <%= render "shared/form_errors", record: storage, noun: "storage" %>
+
+  <%= form.group :provider_id, "Provider" do %>
+    <%= form.collection_select :provider_id, Provider.order(:name), :id, :name, { include_blank: "Choose a provider" }, { autofocus: true } %>
   <% end %>
 
-  <div>
-    <%= form.label :provider_id, "Provider", class: "block text-sm font-semibold text-gray-700 mb-2" %>
-    <%= form.collection_select :provider_id, Provider.order(:name), :id, :name, { include_blank: "Select a provider" }, {} %>
-  </div>
+  <%= form.group :bucket_name, "Bucket", hint: "Its name at the provider, exactly." do %>
+    <%= form.text_field :bucket_name, class: "font-mono", placeholder: "my-bucket", autocomplete: "off", spellcheck: false %>
+  <% end %>
 
-  <div>
-    <%= form.label :bucket_name, class: "block text-sm font-semibold text-gray-700 mb-2" %>
-    <%= form.text_field :bucket_name, class: "font-mono", placeholder: "my-bucket-name" %>
-    <p class="mt-2 text-sm text-gray-500">The name of the bucket in your storage provider.</p>
-  </div>
+  <%= form.group :display_name, "Display name", hint: "Optional. Shown instead of the bucket name." do %>
+    <%= form.text_field :display_name, autocomplete: "off" %>
+  <% end %>
 
-  <div>
-    <%= form.label :display_name, class: "block text-sm font-semibold text-gray-700 mb-2" %>
-    <%= form.text_field :display_name, placeholder: "My Primary Backup" %>
-    <p class="mt-2 text-sm text-gray-500">Optional friendly name for this storage. Defaults to bucket name.</p>
-  </div>
+  <%= form.choices "Use it as" do %>
+    <%= form.choice form.radio_button(:usage_type, ""), "Source or destination" %>
+    <%= form.choice form.radio_button(:usage_type, "source_only"), "Source only", "Backups read from it and never write to it." %>
+    <%= form.choice form.radio_button(:usage_type, "destination_only"), "Destination only", "Backups write to it and never read from it." %>
+  <% end %>
 
-  <div>
-    <%= form.label :usage_type, "Usage Restriction", class: "block text-sm font-semibold text-gray-700 mb-2" %>
-    <div class="flex gap-3">
-      <% [["", "Both"], ["source_only", "Source only"], ["destination_only", "Destination only"]].each do |value, label_text| %>
-        <div class="flex-1">
-          <%= form.radio_button :usage_type, value, class: "sr-only peer" %>
-          <%= form.label :usage_type, value: value, class: "flex items-center justify-center px-4 py-3 border-2 rounded-xl cursor-pointer transition-colors border-gray-200 hover:border-gray-300 peer-checked:border-blue-500 peer-checked:bg-blue-50 peer-checked:hover:border-blue-400" do %>
-            <span class="text-sm font-medium text-gray-700"><%= label_text %></span>
-          <% end %>
-        </div>
-      <% end %>
-    </div>
-  </div>
-
-  <div class="flex items-center justify-end gap-x-4 border-t border-gray-200 pt-6">
-    <%= link_to "Cancel", storage.persisted? ? storage : storages_path, class: "px-4 py-3 text-sm font-semibold text-gray-600 hover:text-gray-900" %>
-    <%= form.submit storage.persisted? ? "Update Storage" : "Create Storage", class: "rounded-xl bg-blue-600 px-6 py-3 text-sm font-semibold text-white hover:bg-blue-500 cursor-pointer" %>
+  <div class="flex items-center gap-2 pt-1">
+    <%= form.submit storage.persisted? ? "Save changes" : "Add storage", class: "btn btn-primary" %>
+    <%= link_to "Cancel", storage.persisted? ? storage : storages_path, class: "btn btn-ghost" %>
   </div>
 <% end %>
