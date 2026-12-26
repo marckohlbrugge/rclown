@@ -4,7 +4,7 @@ class BackupsControllerTest < ActionDispatch::IntegrationTest
   setup do
     @backup = backups(:daily_backup)
     @source_storage = storages(:source_bucket)
-    @destination_storage = storages(:destination_bucket)
+    @destination_storage = storages(:destination_only_storage)
   end
 
   test "the overview is the home page and leads with what needs attention" do
@@ -65,6 +65,14 @@ class BackupsControllerTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_select "[role=alert] li", "Destination storage must be different from source"
+  end
+
+  test "a backup into another backup's folder can't be saved" do
+    assert_no_difference("Backup.count") do
+      post backups_url, params: { backup: { source_storage_id: storages(:source_only_storage).id, destination_storage_id: storages(:destination_bucket).id, schedule: "daily" } }
+    end
+
+    assert_select "[role=alert] li", /overlaps with "Daily R2 to B2"/
   end
 
   test "should create backup with paths" do

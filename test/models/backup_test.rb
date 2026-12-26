@@ -179,6 +179,46 @@ class BackupTest < ActiveSupport::TestCase
     assert backup.valid?
   end
 
+  test "refuses a destination inside, around or equal to that of another backup" do
+    [ "backups/weekly", "backups/weekly/photos", "backups", "/backups/weekly/", "", nil ].each do |path|
+      backup = Backup.new(source_storage: storages(:source_only_storage), destination_storage: storages(:shared_bucket), destination_path: path)
+
+      assert_not backup.valid?, "accepted #{path.inspect}"
+      assert backup.errors.include?(:destination_path)
+    end
+  end
+
+  test "accepts a destination next to that of another backup" do
+    [ "backups/weekly-2", "backups/monthly", "other" ].each do |path|
+      assert Backup.new(source_storage: storages(:source_only_storage), destination_storage: storages(:shared_bucket), destination_path: path).valid?, "refused #{path}"
+    end
+  end
+
+  test "accepts the same source and destination on another schedule" do
+    assert Backup.new(source_storage: @backup.source_storage, destination_storage: @backup.destination_storage, schedule: :weekly).valid?
+  end
+
+  test "backups that already share a destination can still be edited" do
+    backup = backups(:weekly_backup)
+    backups(:disabled_backup).update_columns(destination_path: backup.destination_path)
+
+    assert backup.update(enabled: false, source_path: "", destination_path: "backups/weekly")
+    assert_not backup.update(destination_path: "backups")
+  end
+
+  test "refuses checksum comparison between B2 and another provider" do
+    assert_not @backup.update(comparison_mode: :checksum)
+    assert @backup.errors.include?(:comparison_mode)
+
+    assert backups(:weekly_backup).update(comparison_mode: :checksum)
+  end
+
+  test "a backup that already compares checksums between B2 and another provider can still be edited" do
+    @backup.update_columns(comparison_mode: :checksum)
+
+    assert @backup.reload.update(enabled: false)
+  end
+
   # Path method tests
   test "source_rclone_path without path" do
     assert_equal "source:my-source-bucket", @backup.source_rclone_path("source")
