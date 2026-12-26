@@ -53,7 +53,6 @@ Rails.application.routes.draw do
 
   resources :providers do
     scope module: :providers do
-      resource :connection_test    # POST to test credentials
       resources :buckets           # GET to list, POST to import as Storage
     end
   end
@@ -87,7 +86,6 @@ end
 | Run a backup | `backup.execution` |
 | Cancel a backup | `backup.cancellation` |
 | Enable/disable | `backup.enablement` |
-| Test connection | `provider.connection_test` |
 | Import bucket | `provider.bucket` (create) |
 
 ---
@@ -171,7 +169,6 @@ app/controllers/
   providers_controller.rb
   providers/
     buckets_controller.rb
-    connection_tests_controller.rb
   storages_controller.rb
   backups_controller.rb
   backups/
@@ -822,8 +819,7 @@ app/
     providers_controller.rb
     providers/
       buckets_controller.rb
-      connection_tests_controller.rb
-    storages_controller.rb
+      storages_controller.rb
     backup_runs_controller.rb
     dashboard_controller.rb
     health_controller.rb

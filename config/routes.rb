@@ -5,7 +5,6 @@ Rails.application.routes.draw do
 
   resources :providers do
     scope module: :providers do
-      resource :connection_test, only: :create
       resources :buckets, only: [ :index, :create ]
     end
   end

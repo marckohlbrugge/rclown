@@ -49,14 +49,17 @@ docker run --environment SECRET_KEY_BASE=abcdefabcdef ...
 
 #### SSL
 
-By default, Rclown assumes it's running behind an SSL-terminating proxy and enforces HTTPS.
+By default, Rclown assumes that a reverse proxy in front of it (like Cloudflare, nginx, or Caddy) handles SSL. It doesn't redirect HTTP to HTTPS itself, so over plain HTTP it still asks for your password, which can then be read along the way.
 
-If you're running Rclown behind a reverse proxy that handles SSL (like Cloudflare, nginx, or Caddy), you don't need to change anything.
+So when others can reach your server:
+
+- Let the proxy redirect HTTP to HTTPS.
+- Make sure Rclown's own port can't be reached around the proxy. If the proxy runs on the same machine, publish the port with `--publish 127.0.0.1:80:80`. If it runs elsewhere, allow only the proxy through your firewall.
 
 If you aren't using SSL at all (for example, if you want to run it locally on your laptop) then you should specify `DISABLE_SSL=true`:
 
 ```sh
-docker run --publish 80:80 --environment DISABLE_SSL=true ...
+docker run --publish 127.0.0.1:80:80 --environment DISABLE_SSL=true ...
 ```
 
 #### HTTP Basic Auth
@@ -88,7 +91,7 @@ SMTP settings should be configured in your Rails credentials file.
 
 ## Example
 
-Here's an example of a `docker-compose.yml` that you could use to run Rclown via `docker compose up`:
+Here's an example of a `docker-compose.yml` that you could use to run Rclown on your own machine via `docker compose up`:
 
 ```yaml
 services:
@@ -96,7 +99,7 @@ services:
     image: ghcr.io/marckohlbrugge/rclown:main
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "127.0.0.1:80:80"
     environment:
       - SECRET_KEY_BASE=your-secret-key-here
       - HTTP_AUTH_USERNAME=admin
@@ -109,7 +112,7 @@ volumes:
   rclown:
 ```
 
-For production with SSL handled by a reverse proxy:
+For production with SSL handled by a reverse proxy on the same machine:
 
 ```yaml
 services:
@@ -117,7 +120,7 @@ services:
     image: ghcr.io/marckohlbrugge/rclown:main
     restart: unless-stopped
     ports:
-      - "80:80"
+      - "127.0.0.1:80:80"
     environment:
       - SECRET_KEY_BASE=your-secret-key-here
       - HTTP_AUTH_USERNAME=admin
