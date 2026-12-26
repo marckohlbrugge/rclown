@@ -1,6 +1,3 @@
-require "open3"
-require "timeout"
-
 class Rclone::SizeChecker
   attr_reader :config_file, :rclone_path, :excludes
 
@@ -13,14 +10,12 @@ class Rclone::SizeChecker
   end
 
   def check
-    command = build_command
-    stdout, stderr, status = nil
+    stdout, stderr, status = Rclone::TimeLimit.capture3(*build_command, timeout: TIMEOUT)
 
-    Timeout.timeout(TIMEOUT.to_i) do
-      stdout, stderr, status = Open3.capture3(*command)
+    unless status.success?
+      Rails.logger.warn "[SizeChecker] Error checking size: #{stderr}"
+      return nil
     end
-
-    return nil unless status.success?
 
     parse_json(stdout)
   rescue Timeout::Error, JSON::ParserError => e

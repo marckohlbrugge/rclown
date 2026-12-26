@@ -6,6 +6,8 @@ class CleanupDeletedFilesJob < ApplicationJob
   def perform
     Backup.enabled.find_each do |backup|
       cleanup_deleted_files(backup)
+    rescue => e
+      Rails.logger.error "[CleanupDeletedFilesJob] Failed for backup ##{backup.id}: #{e.class}: #{e.message}"
     end
   end
 
@@ -44,7 +46,7 @@ class CleanupDeletedFilesJob < ApplicationJob
         return []
       end
 
-      stdout.scan(/^\d{4}-\d{2}-\d{2}(?=\/$)/).map(&:to_date)
+      stdout.scan(/^\d{4}-\d{2}-\d{2}(?=\/$)/).filter_map { |name| Date.iso8601(name) if Date.valid_date?(*name.split("-").map(&:to_i)) }
     end
 
     def purge(config_file, path)

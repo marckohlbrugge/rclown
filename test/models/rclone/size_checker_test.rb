@@ -18,7 +18,7 @@ class Rclone::SizeCheckerTest < ActiveSupport::TestCase
     json_output = '{"count": 123, "bytes": 456789}'
     mock_status = MockStatus.new(true)
 
-    Open3.stub :capture3, [ json_output, "", mock_status ] do
+    Rclone::TimeLimit.stub :capture3, [ json_output, "", mock_status ] do
       checker = Rclone::SizeChecker.new(@config_file, rclone_path: @rclone_path)
       result = checker.check
 
@@ -30,7 +30,7 @@ class Rclone::SizeCheckerTest < ActiveSupport::TestCase
   test "returns nil on command failure" do
     mock_status = MockStatus.new(false)
 
-    Open3.stub :capture3, [ "", "error message", mock_status ] do
+    Rclone::TimeLimit.stub :capture3, [ "", "error message", mock_status ] do
       checker = Rclone::SizeChecker.new(@config_file, rclone_path: @rclone_path)
       result = checker.check
 
@@ -41,7 +41,7 @@ class Rclone::SizeCheckerTest < ActiveSupport::TestCase
   test "returns nil on invalid JSON" do
     mock_status = MockStatus.new(true)
 
-    Open3.stub :capture3, [ "not valid json", "", mock_status ] do
+    Rclone::TimeLimit.stub :capture3, [ "not valid json", "", mock_status ] do
       checker = Rclone::SizeChecker.new(@config_file, rclone_path: @rclone_path)
       result = checker.check
 
@@ -54,12 +54,12 @@ class Rclone::SizeCheckerTest < ActiveSupport::TestCase
     mock_status = MockStatus.new(true)
     captured_command = nil
 
-    capture_stub = lambda do |*command|
+    capture_stub = lambda do |*command, **|
       captured_command = command
       [ json_output, "", mock_status ]
     end
 
-    Open3.stub :capture3, capture_stub do
+    Rclone::TimeLimit.stub :capture3, capture_stub do
       checker = Rclone::SizeChecker.new(@config_file, rclone_path: "source:my-bucket/path")
       checker.check
 
@@ -72,12 +72,12 @@ class Rclone::SizeCheckerTest < ActiveSupport::TestCase
     mock_status = MockStatus.new(true)
     captured_command = nil
 
-    capture_stub = lambda do |*command|
+    capture_stub = lambda do |*command, **|
       captured_command = command
       [ json_output, "", mock_status ]
     end
 
-    Open3.stub :capture3, capture_stub do
+    Rclone::TimeLimit.stub :capture3, capture_stub do
       checker = Rclone::SizeChecker.new(@config_file, rclone_path: @rclone_path)
       checker.check
 
@@ -94,12 +94,12 @@ class Rclone::SizeCheckerTest < ActiveSupport::TestCase
     mock_status = MockStatus.new(true)
     captured_command = nil
 
-    capture_stub = lambda do |*command|
+    capture_stub = lambda do |*command, **|
       captured_command = command
       [ json_output, "", mock_status ]
     end
 
-    Open3.stub :capture3, capture_stub do
+    Rclone::TimeLimit.stub :capture3, capture_stub do
       checker = Rclone::SizeChecker.new(@config_file, rclone_path: @rclone_path, excludes: ".deleted/**")
       checker.check
 
@@ -113,12 +113,12 @@ class Rclone::SizeCheckerTest < ActiveSupport::TestCase
     mock_status = MockStatus.new(true)
     captured_command = nil
 
-    capture_stub = lambda do |*command|
+    capture_stub = lambda do |*command, **|
       captured_command = command
       [ json_output, "", mock_status ]
     end
 
-    Open3.stub :capture3, capture_stub do
+    Rclone::TimeLimit.stub :capture3, capture_stub do
       checker = Rclone::SizeChecker.new(@config_file, rclone_path: @rclone_path, excludes: [ ".deleted/**", ".tmp/**" ])
       checker.check
 
@@ -126,6 +126,16 @@ class Rclone::SizeCheckerTest < ActiveSupport::TestCase
       assert_equal 2, exclude_indices.size
       assert_includes captured_command, ".deleted/**"
       assert_includes captured_command, ".tmp/**"
+    end
+  end
+
+  test "stops rclone and returns nil when the time limit passes" do
+    checker = Rclone::SizeChecker.new(@config_file, rclone_path: @rclone_path)
+
+    stub_const(Rclone::SizeChecker, :TIMEOUT, 1.second) do
+      checker.stub(:build_command, [ "/bin/sh", "-c", "exec sleep 20" ]) do
+        assert_nil Timeout.timeout(10) { checker.check }
+      end
     end
   end
 

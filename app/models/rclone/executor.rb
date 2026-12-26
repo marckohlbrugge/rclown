@@ -1,5 +1,4 @@
 require "open3"
-require "timeout"
 
 class Rclone::Executor
   class StorageUsageError < StandardError; end
@@ -41,12 +40,12 @@ class Rclone::Executor
 
       exit_code = nil
 
-      Timeout.timeout(TIMEOUT.to_i) do
-        Open3.popen2e(*command) do |stdin, stdout_stderr, wait_thr|
-          stdin.close
+      Open3.popen2e(*command) do |stdin, stdout_stderr, wait_thr|
+        stdin.close
 
-          backup_run.record_pid(wait_thr.pid)
+        backup_run.record_pid(wait_thr.pid)
 
+        Rclone::TimeLimit.enforce(TIMEOUT, wait_thr) do
           stdout_stderr.each_line do |line|
             backup_run.append_log(line)
           end
@@ -58,7 +57,6 @@ class Rclone::Executor
       { success: exit_code == 0, exit_code: exit_code }
     rescue Timeout::Error
       backup_run.append_log("\n\nERROR: Backup timed out after #{TIMEOUT.inspect}")
-      kill_process
       { success: false, exit_code: -2 }
     end
 
@@ -70,16 +68,14 @@ class Rclone::Executor
         backup_run.append_log("[VERIFY] Source: #{source_size[:count]} objects, #{format_bytes(source_size[:bytes])}\n")
         backup_run.update!(source_count: source_size[:count], source_bytes: source_size[:bytes])
       else
-        backup_run.append_log("[VERIFY] Source: failed to get size\n")
-        return result
+        return fail_verification(result, "couldn't read the size of the source")
       end
 
       dest_size = Rclone::SizeChecker.new(@config_file, rclone_path: backup.destination_rclone_path("destination"), excludes: ".deleted/**").check
       if dest_size
         backup_run.append_log("[VERIFY] Destination: #{dest_size[:count]} objects, #{format_bytes(dest_size[:bytes])}\n")
       else
-        backup_run.append_log("[VERIFY] Destination: failed to get size\n")
-        return result
+        return fail_verification(result, "couldn't read the size of the destination")
       end
 
       if counts_within_tolerance?(source_size, dest_size)
@@ -90,9 +86,13 @@ class Rclone::Executor
         end
         result
       else
-        backup_run.append_log("[VERIFY] MISMATCH - source and destination differ beyond #{backup.verify_tolerance_percent}% tolerance\n")
-        { success: false, exit_code: result[:exit_code] }
+        fail_verification(result, "source and destination differ beyond #{backup.verify_tolerance_percent}% tolerance")
       end
+    end
+
+    def fail_verification(result, reason)
+      backup_run.append_log("[VERIFY] FAILED - #{reason}\n")
+      { success: false, exit_code: result[:exit_code] }
     end
 
     def exact_match?(source_size, dest_size)
@@ -167,18 +167,6 @@ class Rclone::Executor
         [ "--b2-upload-cutoff", "0" ]
       else
         []
-      end
-    end
-
-    def kill_process
-      return unless backup_run.rclone_pid
-
-      begin
-        Process.kill("TERM", backup_run.rclone_pid)
-        sleep 2
-        Process.kill("KILL", backup_run.rclone_pid) if backup_run.process_running?
-      rescue Errno::ESRCH, Errno::EPERM
-        # Process already terminated or we don't have permission
       end
     end
 

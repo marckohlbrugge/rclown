@@ -14,6 +14,8 @@ class Backup < ApplicationRecord
   validate :source_and_destination_differ
   validate :source_storage_allows_source_usage
   validate :destination_storage_allows_destination_usage
+  validate :destination_not_shared, if: :locations_changed?
+  validate :checksum_comparable, if: -> { checksum? && (comparison_mode_changed? || locations_changed?) }
 
   before_validation :generate_name, if: -> { name.blank? && source_storage && destination_storage }
 
@@ -150,5 +152,43 @@ class Backup < ApplicationRecord
       if destination_storage.present? && !destination_storage.available_as_destination?
         errors.add(:destination_storage, "is restricted to source-only usage")
       end
+    end
+
+    # A sync removes whatever its own source doesn't have, so two backups that write to the same
+    # place keep moving each other's files to .deleted.
+    def destination_not_shared
+      return unless destination_storage
+
+      if other = destination_storage.destination_backups.where.not(id: id).find { |backup| overwrites?(backup) }
+        errors.add(:destination_path, "overlaps with \"#{other.name}\", which writes to #{other.destination_full_path}. Give each backup its own folder.")
+      end
+    end
+
+    def overwrites?(other)
+      mine, theirs = path_segments(destination_path), path_segments(other.destination_path)
+      return false if mine == theirs && same_source?(other)
+
+      mine.first(theirs.size) == theirs || theirs.first(mine.size) == mine
+    end
+
+    def same_source?(other)
+      source_storage_id == other.source_storage_id && path_segments(source_path) == path_segments(other.source_path)
+    end
+
+    # B2 keeps SHA-1 and S3 keeps MD5. Without a hash in common, rclone only compares sizes.
+    def checksum_comparable
+      if source_storage && destination_storage && source_storage.provider.backblaze_b2? != destination_storage.provider.backblaze_b2?
+        errors.add(:comparison_mode, "can't be checksum between Backblaze B2 and another provider, because they have no checksum in common")
+      end
+    end
+
+    # The form sends an empty path where the database has none, which isn't a change.
+    def locations_changed?
+      source_storage_id_changed? || destination_storage_id_changed? ||
+        path_segments(source_path) != path_segments(source_path_was) || path_segments(destination_path) != path_segments(destination_path_was)
+    end
+
+    def path_segments(path)
+      path.to_s.split("/").compact_blank
     end
 end
