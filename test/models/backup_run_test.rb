@@ -1,6 +1,9 @@
 require "test_helper"
+require "minitest/mock"
 
 class BackupRunTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
+
   setup do
     @run = backup_runs(:pending_run)
     @running_run = backup_runs(:running_run)
@@ -9,6 +12,16 @@ class BackupRunTest < ActiveSupport::TestCase
 
   test "valid backup run" do
     assert @run.valid?
+  end
+
+  test "a run that couldn't be verified fails and sends an alert" do
+    executor = Struct.new(:run).new({ success: false, exit_code: 0 })
+
+    assert_enqueued_with(job: BackupFailureNotificationJob, args: [ @run ]) do
+      Rclone::Executor.stub(:new, executor) { @run.execute }
+    end
+
+    assert @run.reload.failed?
   end
 
   test "requires backup" do
