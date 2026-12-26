@@ -3,9 +3,16 @@ module Authentication
 
   included do
     before_action :authenticate
+    before_action :allow_cable
   end
 
   private
+
+  # Browsers don't all send HTTP Basic credentials when they open a WebSocket, so every page past
+  # sign-in hands out a cookie that ApplicationCable::Connection checks.
+  def allow_cable
+    cookies.signed[:cable] = { value: true, httponly: true, same_site: :strict } unless cookies.signed[:cable]
+  end
 
   def authenticate
     return if http_auth_disabled?
