@@ -31,9 +31,11 @@ docker run -v rclown:/rails/storage \
   -e SECRET_KEY_BASE=$(openssl rand -hex 64) \
   -e HTTP_AUTH_USERNAME=admin \
   -e HTTP_AUTH_PASSWORD=your-password \
-  -p 80:80 \
+  -p 127.0.0.1:80:80 \
   ghcr.io/marckohlbrugge/rclown:main
 ```
+
+This makes Rclown reachable from the machine it runs on only. Put a reverse proxy with HTTPS in front of it before you open it up: Rclown doesn't redirect HTTP to HTTPS itself, so over plain HTTP your password can be read along the way.
 
 ### Kamal
 
