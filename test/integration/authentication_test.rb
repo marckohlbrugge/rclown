@@ -42,6 +42,41 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "only a page past sign-in allows live updates" do
+    with_env("HTTP_AUTH_USERNAME" => "admin", "HTTP_AUTH_PASSWORD" => "secret") do
+      get providers_path
+      assert_nil cookies[:cable]
+
+      get providers_path, headers: { "Authorization" => ActionController::HttpAuthentication::Basic.encode_credentials("admin", "secret") }
+      assert cookies[:cable].present?
+    end
+  end
+
+  test "the job dashboard uses the same sign-in" do
+    with_env("HTTP_AUTH_USERNAME" => "admin", "HTTP_AUTH_PASSWORD" => "secret") do
+      get "/jobs"
+      assert_response :unauthorized
+
+      get "/jobs", headers: { "Authorization" => ActionController::HttpAuthentication::Basic.encode_credentials("admin", "wrong") }
+      assert_response :unauthorized
+
+      get "/jobs", headers: { "Authorization" => ActionController::HttpAuthentication::Basic.encode_credentials("admin", "secret") }
+      assert_response :success
+    end
+  end
+
+  test "production without credentials refuses the job dashboard" do
+    with_env({}) { in_production { get "/jobs" } }
+
+    assert_response :service_unavailable
+  end
+
+  test "a JSON body isn't parsed" do
+    post providers_path, params: { provider: { name: "Sent as JSON" } }, as: :json
+
+    assert_nil request.params.dig(:provider, :name)
+  end
+
   private
     def with_env(values)
       VARIABLES.each { |name| ENV[name] = values[name] }
