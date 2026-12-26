@@ -29,6 +29,11 @@ class Provider < ApplicationRecord
     format: { without: /[[:cntrl:]]/, message: "can't contain line breaks or control characters" }
   validates :endpoint, presence: true, if: -> { cloudflare_r2? || s3_compatible? }
 
+  # Whether an unsaved change makes rclone send the credentials somewhere else.
+  def destination_changed?
+    provider_type_changed? || endpoint.presence != endpoint_was.presence
+  end
+
   def provider_type_name
     PROVIDER_TYPES[provider_type.to_sym]
   end

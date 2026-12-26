@@ -26,7 +26,10 @@ class ProvidersController < ApplicationController
   end
 
   def update
-    if @provider.update(provider_params.reject { |name, value| name == "secret_access_key" && value.blank? })
+    @provider.assign_attributes(provider_params.except(:secret_access_key))
+    @provider.secret_access_key = provider_params[:secret_access_key] unless keep_secret_key?
+
+    if @provider.save
       redirect_to @provider, notice: "Provider was successfully updated."
     else
       render :edit, status: :unprocessable_entity
@@ -45,5 +48,11 @@ class ProvidersController < ApplicationController
 
     def provider_params
       params.require(:provider).permit(:name, :provider_type, :endpoint, :region, :access_key_id, :secret_access_key)
+    end
+
+    # B2 gets the key itself, not just a signature. Keeping it for another type or endpoint would let
+    # anyone who can edit a provider have its key sent to their own server.
+    def keep_secret_key?
+      provider_params[:secret_access_key].blank? && !@provider.destination_changed?
     end
 end
