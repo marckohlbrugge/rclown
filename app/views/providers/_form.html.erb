@@ -23,7 +23,7 @@
     <%= form.text_field :access_key_id, class: "font-mono", autocomplete: "off", spellcheck: false %>
   <% end %>
 
-  <%= form.group :secret_access_key, "Secret access key", hint: (provider.persisted? ? "Leave it empty to keep the current key." : nil) do %>
+  <%= form.group :secret_access_key, "Secret access key", hint: (provider.persisted? ? "Leave it empty to keep the current key. If you change the type or endpoint, enter it again." : nil) do %>
     <%= form.password_field :secret_access_key, class: "font-mono", autocomplete: "off" %>
   <% end %>
 
