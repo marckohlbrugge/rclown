@@ -53,6 +53,10 @@
       <dd class="mono"><%= @queue_stats[:scheduled] %></dd>
       <dt>Jobs in progress</dt>
       <dd class="mono"><%= @queue_stats[:in_progress] %></dd>
+      <% if @queue_stats[:failed].to_i.positive? %>
+        <dt>Jobs failed</dt>
+        <dd class="mono"><%= @queue_stats[:failed] %></dd>
+      <% end %>
       <dt>rclone</dt>
       <dd class="mono"><%= @system_health.rclone_version&.delete_prefix("rclone ") || "Not found" %></dd>
     </dl>

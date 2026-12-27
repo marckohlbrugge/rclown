@@ -38,16 +38,12 @@ class SystemHealth
         percentage: ((used.to_f / total) * 100).round(1)
       }
     else
-      output = `free -b 2>/dev/null`.strip
-      return nil if output.blank?
+      meminfo = File.read("/proc/meminfo")
+      total = meminfo[/^MemTotal:\s+(\d+) kB/, 1].to_i * 1024
+      available = meminfo[/^MemAvailable:\s+(\d+) kB/, 1].to_i * 1024
+      return nil if total.zero?
 
-      lines = output.lines
-      mem_line = lines.find { |l| l.start_with?("Mem:") }
-      return nil unless mem_line
-
-      parts = mem_line.split
-      total = parts[1].to_i
-      used = parts[2].to_i
+      used = total - available
 
       {
         used: format_bytes(used),

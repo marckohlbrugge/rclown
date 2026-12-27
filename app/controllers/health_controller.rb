@@ -8,9 +8,10 @@ class HealthController < ApplicationController
   private
     def queue_stats
       {
-        pending: SolidQueue::Job.where(finished_at: nil).count,
+        pending: SolidQueue::ReadyExecution.count,
         scheduled: SolidQueue::ScheduledExecution.count,
-        in_progress: SolidQueue::ClaimedExecution.count
+        in_progress: SolidQueue::ClaimedExecution.count,
+        failed: SolidQueue::FailedExecution.count
       }
     rescue => e
       Rails.logger.error "Failed to get queue stats: #{e.message}"
