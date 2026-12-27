@@ -8,6 +8,11 @@ class BackupsHelperTest < ActionView::TestCase
     assert_equal "1 backup failed its last run", backups_headline(%w[failed success])
   end
 
+  test "a path may wrap after each slash" do
+    assert_dom_equal "/<wbr>r2/<wbr>betalist-production", breakable_path("r2/betalist-production")
+    assert_dom_equal "/<wbr>&lt;b&gt;", breakable_path("<b>")
+  end
+
   test "the headline says what is running when nothing failed" do
     assert_equal "1 backup running", backups_headline(%w[running success disabled])
   end

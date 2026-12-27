@@ -65,7 +65,12 @@ module BackupsHelper
   end
 
   def storage_with_path(storage, path)
-    safe_join [ storage.name, (tag.span("/#{path}", class: "font-normal text-muted") if path.present?) ]
+    safe_join [ storage.name, (tag.span(breakable_path(path), class: "font-normal text-muted") if path.present?) ]
+  end
+
+  # A path inside a bucket, with its leading slash. It may wrap after a slash, so a long one doesn't break inside a name.
+  def breakable_path(path)
+    safe_join path.split("/").flat_map { |part| [ "/", tag.wbr, part ] }
   end
 
   # The log as text, with the lines that matter set apart. Runs of plain lines stay one text node.
