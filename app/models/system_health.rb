@@ -56,18 +56,12 @@ class SystemHealth
   end
 
   def disk_usage
-    output = `df -h / 2>/dev/null`.strip
-    return nil if output.blank?
+    line = `df -kP / 2>/dev/null`.lines.second
+    return nil unless line
 
-    lines = output.lines
-    return nil if lines.length < 2
-
-    parts = lines[1].split
-    {
-      used: parts[2],
-      total: parts[1],
-      percentage: parts[4].to_i
-    }
+    parts = line.split
+    total, used = parts.values_at(1, 2).map { |kilobytes| kilobytes.to_i * 1024 }
+    { used: format_bytes(used), total: format_bytes(total), percentage: parts[4].to_i }
   rescue
     nil
   end
@@ -104,7 +98,9 @@ class SystemHealth
     end
 
     def format_bytes(bytes)
-      if bytes >= 1024**3
+      if bytes >= 1024**4
+        "#{(bytes.to_f / 1024**4).round(1)} TB"
+      elsif bytes >= 1024**3
         "#{(bytes.to_f / 1024**3).round(1)} GB"
       elsif bytes >= 1024**2
         "#{(bytes.to_f / 1024**2).round(1)} MB"

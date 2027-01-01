@@ -27,4 +27,28 @@ class SystemHealthTest < ActiveSupport::TestCase
 
     assert_nil usage
   end
+
+  test "disk sizes are in the same units as memory" do
+    health = SystemHealth.new
+    df = <<~DF
+      Filesystem     1024-blocks      Used Available Capacity Mounted on
+      overlay          354418688 271581184  68463616      80% /
+    DF
+
+    usage = health.stub(:`, ->(command) { command.start_with?("df") ? df : "" }) { health.disk_usage }
+
+    assert_equal({ used: "259.0 GB", total: "338.0 GB", percentage: 80 }, usage)
+  end
+
+  test "disks of a terabyte or more are shown in TB" do
+    health = SystemHealth.new
+    df = <<~DF
+      Filesystem 1024-blocks     Used  Available Capacity Mounted on
+      /dev/disk3  3902749112 13421772 3889327340       1% /
+    DF
+
+    usage = health.stub(:`, ->(command) { command.start_with?("df") ? df : "" }) { health.disk_usage }
+
+    assert_equal "3.6 TB", usage[:total]
+  end
 end
